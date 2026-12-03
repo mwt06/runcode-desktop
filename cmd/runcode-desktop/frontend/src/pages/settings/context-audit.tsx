@@ -1,5 +1,4 @@
-// 上下文审核（仅测试版构建）：完全自包含，读写直接落后端。正式版后端报
-// supported=false，整节不渲染——功能对正式用户不存在，而不是灰掉。
+// 上下文审核（仅测试版构建）：正式版 backend 报 supported=false，整节不渲染。
 import { useEffect, useState } from 'react'
 import { BTN } from '@/ui/tokens'
 import { contextAuditStatus, copyText, errText, openInBrowser, setContextAudit, type ContextAuditInfo } from '@/core/bridge'
