@@ -1,0 +1,237 @@
+PR split ownership for chore/mail-domain-1124-clean
+Base: origin/main (1a7d819)
+Source branch after cleanup: chore/mail-domain-1124-clean
+Method: path checkout / extract from cleaned branch onto stacked tips
+Landing order: 6 -> 1 -> 5 -> 2 -> 7 -> 3 -> 4 ; leftover 8 Lexical
+
+Shared hotspots (expect every feature PR to re-touch; resolve forward):
+  internal/desktop/app.go
+  internal/desktop/turn.go
+  internal/desktop/exit.go
+  internal/desktop/oapolicy.go
+  internal/desktop/desktop_config.go
+  internal/desktop/sessions.go
+  internal/protocol/commands.go
+  tools/protogen/extract.go
+  cmd/runcode-desktop/frontend/src/core/protocol/{commands,events,types}.ts
+  cmd/runcode-desktop/frontend/src/App.tsx
+  cmd/runcode-desktop/frontend/src/core/bridge.ts
+  cmd/runcode-desktop/frontend/src/shell/{sidebar,title-bar,chat-pane}.tsx
+  cmd/runcode-desktop/frontend/src/chat/{execution-card,tool-detail,tool-text,assistant-markdown,blocks,block-view}.tsx|.ts
+  cmd/runcode-desktop/frontend/package.json (+ lock)  [split deps per PR]
+
+========================================================================
+PR6 Settings navigation overhaul  (land first)
+========================================================================
+Owned:
+  cmd/runcode-desktop/frontend/src/pages/settings/navigation.tsx
+  cmd/runcode-desktop/frontend/src/pages/settings/navigation-model.ts
+  cmd/runcode-desktop/frontend/src/pages/settings/settings-search.tsx
+  cmd/runcode-desktop/frontend/src/pages/settings/settings-save-provider.tsx
+  cmd/runcode-desktop/frontend/src/pages/settings/autosave-channel.ts
+  cmd/runcode-desktop/frontend/src/pages/settings/use-settings-navigation.ts
+  cmd/runcode-desktop/frontend/src/pages/settings/settings.css
+  cmd/runcode-desktop/frontend/src/pages/settings/index.tsx
+Also typically carries adjacent settings polish from the branch:
+  cmd/runcode-desktop/frontend/src/pages/settings/{section,session,proxy,custom-models,recorder,context-audit}.tsx
+Stub section IDs for mail / image-generation here so later PRs only fill bodies.
+Depends on: none
+Soft fold: recorder PatchRecorderSettings bits if tightly coupled to autosave
+
+========================================================================
+PR1 SVG / HTML / Mermaid preview
+========================================================================
+Owned:
+  cmd/runcode-desktop/frontend/src/preview/static-svg.ts
+  cmd/runcode-desktop/frontend/src/preview/static-html.ts
+  cmd/runcode-desktop/frontend/src/preview/static-css.ts
+  cmd/runcode-desktop/frontend/src/preview/static-mermaid.ts
+  cmd/runcode-desktop/frontend/src/preview/static-mermaid-loader.ts
+  cmd/runcode-desktop/frontend/src/preview/static-detect.ts
+  cmd/runcode-desktop/frontend/src/preview/code-preview.ts
+  cmd/runcode-desktop/frontend/src/preview/html-document.ts
+  cmd/runcode-desktop/frontend/src/preview/svg-download.ts
+  cmd/runcode-desktop/frontend/src/preview/preview-failure.ts
+  cmd/runcode-desktop/frontend/src/preview/image-lightbox.tsx
+  cmd/runcode-desktop/frontend/src/chat/inline-preview.tsx
+  cmd/runcode-desktop/frontend/src/chat/inline-preview-html.tsx
+  cmd/runcode-desktop/frontend/src/chat/inline-preview-budget.tsx
+  cmd/runcode-desktop/frontend/src/chat/inline-file-preview.tsx
+  cmd/runcode-desktop/frontend/src/session/auto-preview-candidates.ts
+  cmd/runcode-desktop/frontend/src/session/inline-preview-status.ts
+  internal/desktop/preview_lifecycle.go
+  internal/desktop/artifact_policy.go
+Deps in package.json: mermaid, dompurify (+ types if any)
+Shared touches: assistant-markdown.tsx, use-auto-preview.ts, use-preview-panel.ts,
+  preview/{pane,file-panel,classify,tabs}.*, ui/markdown.tsx, styles.css
+Depends on: soft PR6
+Conflicts with: imagegen on markdown / auto-preview exclusions
+
+========================================================================
+PR5 Local usage
+========================================================================
+Owned:
+  internal/localusage/aggregate.go
+  internal/localusage/coverage.go
+  internal/localusage/coverage_disabled.go
+  internal/localusage/provider.go
+  internal/localusage/query.go
+  internal/localusage/schema.go
+  internal/localusage/store.go
+  internal/localusage/types.go
+  internal/desktop/usage.go
+  internal/desktop/usage_capture.go
+  internal/desktop/usage_local.go
+  internal/protocol/usage.go
+  cmd/runcode-desktop/frontend/src/core/usage.ts
+  cmd/runcode-desktop/frontend/src/pages/usage/dimensions.tsx
+  cmd/runcode-desktop/frontend/src/pages/usage/fixtures.ts
+  cmd/runcode-desktop/frontend/src/pages/usage/index.tsx
+  cmd/runcode-desktop/frontend/src/pages/usage/metrics.tsx
+  cmd/runcode-desktop/frontend/src/pages/usage/range-picker.tsx
+  cmd/runcode-desktop/frontend/src/pages/usage/requests.tsx
+  cmd/runcode-desktop/frontend/src/pages/usage/tenant.ts
+  cmd/runcode-desktop/frontend/src/pages/usage/trend.tsx
+  cmd/runcode-desktop/frontend/src/pages/usage/use-usage.ts
+Shared touches: app.go, exit.go (closeLocalUsage), sidebar / App usage view,
+  websearch.go + internal/websearchtool (capture hooks), vision capture hooks,
+  token_claims.go (identity), commands.go + protogen
+Depends on: soft PR6 (nav entry)
+Required before: PR2
+
+========================================================================
+PR2 Image generation
+========================================================================
+Owned:
+  internal/imagegentool/invocation.go
+  internal/imagegentool/schema.go
+  internal/imagegentool/size.go
+  internal/imagegentool/tool.go
+  internal/desktop/image_generation_artifacts.go
+  internal/desktop/image_generation_catalog.go
+  internal/desktop/image_generation_client.go
+  internal/desktop/image_generation_edit.go
+  internal/desktop/image_generation_invocation.go
+  internal/desktop/image_generation_permissions.go
+  internal/desktop/image_generation_replay.go
+  internal/desktop/image_generation_session.go
+  internal/desktop/image_generation_settings.go
+  internal/desktop/image_generation_store.go
+  internal/desktop/image_generation_tool.go
+  internal/protocol/image_generation.go
+  cmd/runcode-desktop/frontend/src/core/image-generation.ts
+  cmd/runcode-desktop/frontend/src/pages/settings/image-generation.tsx
+  cmd/runcode-desktop/frontend/src/chat/generated-image-*.ts(x|css)
+  cmd/runcode-desktop/frontend/src/chat/image-edit-*.ts(x)
+  cmd/runcode-desktop/frontend/src/chat/image-generation-*.ts
+  cmd/runcode-desktop/frontend/src/dev/image-generation-preview.tsx
+Shared touches: oapolicy.go, turn.go (freeze), sessions.go, render_route_prompt.go,
+  settings index section body, tool-catalog, App.tsx
+Depends on: PR5 (localusage capture / CallKindImage). Soft PR6, soft PR1
+
+========================================================================
+PR7 Tray / close lifecycle
+========================================================================
+Owned:
+  cmd/runcode-desktop/tray_windows.go
+  cmd/runcode-desktop/tray_other.go
+  cmd/runcode-desktop/window_lifecycle_v3.go
+  internal/desktop/window_lifecycle.go
+  internal/desktop/exit.go
+  internal/protocol/window.go
+Shared touches: main.go / main_kylin.go (wire tray), app.go
+Leave automation ExitSummary / mail MailExitSummary hooks nil-tolerant so PR3/PR4 can fill.
+Depends on: soft PR6
+Required before: PR3 (for intended hide-to-tray UX)
+
+========================================================================
+PR3 Automation tasks
+========================================================================
+Owned:
+  internal/automation/errors.go
+  internal/automation/migrations.go
+  internal/automation/runner.go
+  internal/automation/schedule.go
+  internal/automation/service.go
+  internal/automation/store.go
+  internal/automation/store_types.go
+  internal/automation/types.go
+  internal/desktop/automation.go
+  internal/desktop/automation_identity.go
+  internal/desktop/automation_lease.go
+  internal/desktop/automation_runner.go
+  internal/protocol/automation.go
+  cmd/runcode-desktop/frontend/src/pages/automation/draft.ts
+  cmd/runcode-desktop/frontend/src/pages/automation/index.tsx
+  cmd/runcode-desktop/frontend/src/pages/automation/run-list.tsx
+  cmd/runcode-desktop/frontend/src/pages/automation/schedule-fields.tsx
+  cmd/runcode-desktop/frontend/src/pages/automation/task-detail.tsx
+  cmd/runcode-desktop/frontend/src/pages/automation/task-form.tsx
+  cmd/runcode-desktop/frontend/src/pages/automation/task-list.tsx
+  cmd/runcode-desktop/frontend/src/pages/automation/workspace-dialog.tsx
+  cmd/runcode-desktop/frontend/src/pages/automation/workspace-picker.tsx
+  cmd/runcode-desktop/frontend/src/session/automation-state.ts
+  cmd/runcode-desktop/frontend/src/session/automation-turns.ts
+  cmd/runcode-desktop/frontend/src/session/use-automation.ts
+  cmd/runcode-desktop/frontend/src/chat/automation-run.ts
+  cmd/runcode-desktop/frontend/src/shell/more-menu.tsx
+Shared touches: turn.go (lease gate), sessions.go, App.tsx, exit/tray summaries,
+  execution-card / agent-task presentation
+Depends on: PR7
+
+========================================================================
+PR4 Mail
+========================================================================
+Owned:
+  internal/mail/*.go          (all non-test package files)
+  internal/mailtool/*.go
+  internal/desktop/mail_page.go
+  internal/desktop/mail_prepare.go
+  internal/desktop/mail_service.go
+  internal/desktop/mail_settings.go
+  internal/desktop/mail_smtp.go
+  internal/desktop/mail_tool.go
+  internal/protocol/mail.go
+  cmd/runcode-desktop/frontend/src/core/mail-settings.ts
+  cmd/runcode-desktop/frontend/src/core/mail-user-error.ts
+  cmd/runcode-desktop/frontend/src/pages/mail/*
+  cmd/runcode-desktop/frontend/src/pages/settings/mail.tsx
+  cmd/runcode-desktop/frontend/src/session/use-mail.ts
+  cmd/runcode-desktop/frontend/src/chat/mail-draft-actions.tsx
+  cmd/runcode-desktop/frontend/src/chat/mail-draft-note.ts
+  cmd/runcode-desktop/frontend/src/chat/mail-setup-note.ts
+Shared touches: oapolicy.go (send_email), desktop_config.go, exit.go (MailExitSummary),
+  settings index section, App.tsx / sidebar entry, commands.go
+Depends on: soft PR6, soft PR7
+
+========================================================================
+PR8 Leftover — Lexical composer  (outside the 7; park or drop)
+========================================================================
+Owned:
+  cmd/runcode-desktop/frontend/src/composer/inline-editor.tsx
+  cmd/runcode-desktop/frontend/src/composer/inline-editor-model.ts
+  cmd/runcode-desktop/frontend/src/composer/inline-editor.css
+  cmd/runcode-desktop/frontend/src/composer/index.tsx   (wiring)
+  cmd/runcode-desktop/frontend/src/composer/toolbar.tsx (if Lexical-only changes)
+  cmd/runcode-desktop/frontend/src/composer/use-composer-resize.ts
+Deps in package.json: lexical, @lexical/react, @lexical/history, @lexical/plain-text, @lexical/utils
+
+========================================================================
+Misc branch noise (assign carefully; do not dump into a random feature PR)
+========================================================================
+  .github/workflows/ci.yml
+  .gitignore
+  CLAUDE.md
+  go.mod                          (only if require bumps are needed by a given PR)
+  cmd/runcode-desktop/build/*     (version/branding; usually keep with release, not feature)
+  internal/codexauth/*, passport/token/vision/websearch touchups that rode along
+  internal/desktop/render_route_prompt.go  -> split intent: preview routing + imagegen availability
+  Modified-but-not-added tests that remain after cleanup (e.g. chat/blocks.test.ts,
+    tool-text.test.ts, preview/classify.test.ts, settings_contract_test.go) stay with
+    the feature that changed their production counterpart.
+
+Cleanup already staged on this branch (241 deletions):
+  docs/automation/** , docs/upgrade-1118-summary.md
+  all origin/main...HEAD added *_test.go / *.test.ts(x)
+  internal/desktop/testdata/image_generation/**
+  untracked orphan cmd/runcode-desktop/bin/sidecar/README.md removed from disk
