@@ -21,6 +21,7 @@ export const Events = {
   PassportChanged: 'passport:changed',
   PermissionRequest: 'permission:request',
   PlanUpdated: 'plan:updated',
+  PreviewLifecycle: 'preview:lifecycle',
   RecorderLevel: 'recorder:level',
   RecorderState: 'recorder:state',
   RecorderTranscript: 'recorder:transcript',
@@ -73,7 +74,17 @@ export const ErrCodes = {
   NoSession: 'no_session',
   NotFound: 'not_found',
   NotLoggedIn: 'not_logged_in',
+  SettingsApplyFailed: 'settings_apply_failed',
   Unavailable: 'unavailable',
+  UsageForbidden: 'usage_forbidden',
+  UsageIdentityChanged: 'usage_identity_changed',
+  UsageInvalidCursor: 'usage_invalid_cursor',
+  UsageInvalidRange: 'usage_invalid_range',
+  UsageInvalidResponse: 'usage_invalid_response',
+  UsageStorage: 'usage_storage',
+  UsageTimeout: 'usage_timeout',
+  UsageUnavailable: 'usage_unavailable',
+  UsageUnsupported: 'usage_unsupported',
 } as const;
 
 // ErrCode keeps unknown codes assignable so a newer host degrades gracefully.
@@ -152,6 +163,30 @@ export const RuntimeStages = {
 
 // RuntimeStage is the closed set of install stages — the shell drives this pipeline itself, so an unknown value is a bug, not a newer peer.
 export type RuntimeStage = (typeof RuntimeStages)[keyof typeof RuntimeStages];
+
+// Mirrors the protocol.MailVersion* constants. Aliyun enterprise mailbox service presets; host/port are derived and not model-chosen.
+export const MailVersions = {
+  HK: 'hk',
+  Standard: 'standard',
+  XC: 'xc',
+} as const;
+
+// MailVersion is the closed set of mailbox service presets.
+export type MailVersion = (typeof MailVersions)[keyof typeof MailVersions];
+
+// Mirrors the protocol.MailStatus* constants. Mail onboarding fact states; not a single verified boolean.
+export const MailOnboardingStatuses = {
+  ConnectionTestPassed: 'connection_test_passed',
+  Guiding: 'guiding',
+  NeedsAttention: 'needs_attention',
+  NotConfigured: 'not_configured',
+  ReceiptConfirmed: 'receipt_confirmed',
+  Saved: 'saved',
+  TestMailAccepted: 'test_mail_accepted',
+} as const;
+
+// MailOnboardingStatus is the closed set of mailbox onboarding progress states.
+export type MailOnboardingStatus = (typeof MailOnboardingStatuses)[keyof typeof MailOnboardingStatuses];
 
 // Mirrors protocol.AgentInfo. AgentInfo is one sub-agent for the UI's sub-agent manager.
 export interface AgentInfo {
@@ -259,6 +294,11 @@ export interface CodexStatus {
   accountId?: string;
 }
 
+// Mirrors protocol.CommitMailContactImportRequest. CommitMailContactImportRequest 提交预览可接受行。
+export interface CommitMailContactImportRequest {
+  rows: MailContactImportRow[] | null;
+}
+
 // Mirrors protocol.CompactResult. CompactResult reports the in-memory message counts before and after an explicit compaction.
 export interface CompactResult {
   before: number;
@@ -266,6 +306,26 @@ export interface CompactResult {
   contextTokens: number;
   inputTokens: number;
   outputTokens: number;
+}
+
+// Mirrors protocol.ConfirmMailSendRequest. ConfirmMailSendRequest 消耗 confirmationId，入队 queued/scheduled。
+export interface ConfirmMailSendRequest {
+  confirmationId: string;
+}
+
+// Mirrors protocol.ConfirmMailSendResult. ConfirmMailSendResult 报告确认结果。 immediate：尽量同步 SMTP，status 为 accepted/failed/unknown；scheduled：仅入队为 scheduled。
+export interface ConfirmMailSendResult {
+  submissionId: string;
+  status: string;
+  detail?: string;
+  draftId: string;
+  revision: number;
+}
+
+// Mirrors protocol.ConfirmMailTestReceiptRequest. ConfirmMailTestReceiptRequest 记录本人在网页核实收到测试信。
+export interface ConfirmMailTestReceiptRequest {
+  expectedRevision: number;
+  shortId: string;
 }
 
 // Mirrors protocol.ContextAuditInfo. ContextAuditInfo 是"上下文审核"（仅测试版构建存在）的状态快照。开启后，引擎每次 发给模型的完整请求上下文（系统提示词、全部消息历史、工具清单）都会落盘，并由一个 仅监听 127.0.0.1 的本地页面提供查看。
@@ -292,6 +352,11 @@ export interface ContextUsage {
   iteration: number;
 }
 
+// Mirrors protocol.CreateMailDraftRequest. CreateMailDraftRequest 新建空白用户草稿。
+export interface CreateMailDraftRequest {
+  accountId?: string;
+}
+
 // Mirrors protocol.CustomModel. CustomModel 是用户自定义的直连模型接入点，与通行证平台模型并列显示在模型 选择器里。Provider 通常是引擎 provider registry 的名称（openai/ openai-responses/anthropic），由 llm.IsRegistered 校验而非本仓库的名单；旧配置 没有该字段时由桌面端按 openai 兼容处理。 唯一的例外是 "codex"：它是**外壳层**的服务商，引擎注册表里没有这个名字。 桌面端在解析时把它翻译成 openai-responses（Codex 说的就是 Responses 协议）， 并把 Base URL 指向本地那个负责补凭据与指纹头的小代理，见 internal/codexproxy。密钥字段仅用于桌面端持久化， ListCustomModels 对外返回时必须清空，只通过 HasAPIKey 暴露是否已配置。
 export interface CustomModel {
   supportsImages?: boolean;
@@ -303,6 +368,17 @@ export interface CustomModel {
   authMode?: string;
   apiKey?: string;
   apiKeyProtected?: string;
+}
+
+// Mirrors protocol.DeleteMailContactRequest. DeleteMailContactRequest 删除联系人。
+export interface DeleteMailContactRequest {
+  id: string;
+  expectedRevision: number;
+}
+
+// Mirrors protocol.DeleteMailDraftRequest. DeleteMailDraftRequest 删除草稿箱中的草稿。
+export interface DeleteMailDraftRequest {
+  id: string;
 }
 
 // Mirrors protocol.DirectoryAccessChanged. DirectoryAccessChanged invalidates the directory view for one workspace.
@@ -333,6 +409,11 @@ export interface DirectoryAccessView {
   workspace: string;
   revision: string;
   grants: DirectoryAccessGrant[] | null;
+}
+
+// Mirrors protocol.DisableMailAccountRequest. DisableMailAccountRequest 禁用已保存账号（保留配置，停止发信）。
+export interface DisableMailAccountRequest {
+  expectedRevision: number;
 }
 
 // Mirrors protocol.EditDiff. EditDiff is the red/green review of one edit: the turn baseline vs the turn's latest content for that file, as renderable diff lines.
@@ -375,6 +456,11 @@ export interface FileReference {
   kind?: string;
 }
 
+// Mirrors protocol.GetMailDraftRequest. GetMailDraftRequest 读取单草稿。
+export interface GetMailDraftRequest {
+  id: string;
+}
+
 // Mirrors protocol.HarmAutoAllow. HarmAutoAllow is the payload of EventHarmAutoAllow: a sanitized record of a harm-gate decision (no raw command or path).
 export interface HarmAutoAllow {
   tool: string;
@@ -390,6 +476,25 @@ export interface HarmAutoAllow {
 export interface Info {
   protocolVersion: number;
   appVersion?: string;
+}
+
+// Mirrors protocol.ListMailContactsRequest. ListMailContactsRequest 搜索/分页通信录。
+export interface ListMailContactsRequest {
+  query?: string;
+  limit?: number;
+  offset?: number;
+}
+
+// Mirrors protocol.ListMailDraftsRequest. ListMailDraftsRequest 分页草稿。
+export interface ListMailDraftsRequest {
+  limit?: number;
+  offset?: number;
+}
+
+// Mirrors protocol.ListMailOutboxRequest. ListMailOutboxRequest 分页发件箱（投递项）。
+export interface ListMailOutboxRequest {
+  limit?: number;
+  offset?: number;
 }
 
 // Mirrors protocol.MCPServerInfo. MCPServerInfo is one configured MCP server plus its live connection state, for the UI's MCP management page.
@@ -428,6 +533,135 @@ export interface MCPServerInput {
 export interface MCPToolBrief {
   name: string;
   description?: string;
+}
+
+// Mirrors protocol.MailAccountView. MailAccountView 是已保存账号的公开视图；无密码字段。
+export interface MailAccountView {
+  id: string;
+  address: string;
+  displayName: string;
+  version: string;
+  host: string;
+  port: number;
+  enabled: boolean;
+  hasPassword: boolean;
+  revision: number;
+  credentialRevision: number;
+  onboardingStatus: string;
+  lastConnectionTestAt?: string;
+  testMailAcceptedAt?: string;
+  receiptConfirmedAt?: string;
+  lastTestShortId?: string;
+  lastTestSubmissionId?: string;
+}
+
+// Mirrors protocol.MailAddressView. MailAddressView 是可编辑地址芯片。
+export interface MailAddressView {
+  name?: string;
+  address: string;
+}
+
+// Mirrors protocol.MailConnectionTestResult. MailConnectionTestResult 是连接测试结果；成功时带 ConfigFingerprint 供保存校验。
+export interface MailConnectionTestResult {
+  ok: boolean;
+  phase?: string;
+  testedAtUtc?: string;
+  configFingerprint?: string;
+  errorCategory?: string;
+  message: string;
+}
+
+// Mirrors protocol.MailContactImportPreview. MailContactImportPreview 是通信录 CSV 导入预检结果。
+export interface MailContactImportPreview {
+  accept: MailContactImportRow[] | null;
+  skip: string[] | null;
+}
+
+// Mirrors protocol.MailContactImportRow. MailContactImportRow 是 CSV 预览/提交的一行。
+export interface MailContactImportRow {
+  name: string;
+  emails: string[] | null;
+}
+
+// Mirrors protocol.MailContactView. MailContactView 是通信录条目。
+export interface MailContactView {
+  id: string;
+  revision: number;
+  name: string;
+  emails: string[] | null;
+  createdAtUtc: string;
+  updatedAtUtc: string;
+}
+
+// Mirrors protocol.MailDraftView. MailDraftView 是草稿编辑视图；含模型提案原文供对照，预览用用户修订字段。
+export interface MailDraftView {
+  id: string;
+  revision: number;
+  status: string;
+  accountId: string;
+  subject: string;
+  bodyMarkdown: string;
+  to: MailAddressView[] | null;
+  cc: MailAddressView[] | null;
+  bcc: MailAddressView[] | null;
+  sendMode: string;
+  dispatchMode: string;
+  scheduledLocal?: string;
+  timeZone?: string;
+  proposalMd?: string;
+  updatedAtUtc: string;
+  createdAtUtc: string;
+}
+
+// Mirrors protocol.MailOutboxEntryView. MailOutboxEntryView 是发件箱一行；状态来自投递项，失败原因不含凭据；正文为定稿快照只读。
+export interface MailOutboxEntryView {
+  itemId: string;
+  submissionId: string;
+  draftId: string;
+  draftRevision: number;
+  subject: string;
+  bodyMarkdown?: string;
+  recipient: string;
+  status: string;
+  blockedReason?: string;
+  scheduledAtUtc?: string;
+  finishedAtUtc?: string;
+  createdAtUtc: string;
+  attemptCount: number;
+}
+
+// Mirrors protocol.MailSendPreview. MailSendPreview 是本人确认前的只读定稿摘要。v1 不含文件。
+export interface MailSendPreview {
+  draftId: string;
+  revision: number;
+  accountId: string;
+  subject: string;
+  bodyMarkdown: string;
+  to: MailAddressView[] | null;
+  cc: MailAddressView[] | null;
+  bcc: MailAddressView[] | null;
+  sendMode: string;
+  dispatchMode: string;
+  scheduledLocal?: string;
+  timeZone?: string;
+  scheduledAtUtc?: string;
+  digest: string;
+}
+
+// Mirrors protocol.MailSettings. MailSettings 是设置页加载的脱敏视图。
+export interface MailSettings {
+  account?: MailAccountView;
+  secretStorageOk: boolean;
+}
+
+// Mirrors protocol.MailTestSendResult. MailTestSendResult 是本人测试发信结果；Accepted 只表示 SMTP 接受，不是收信核实。
+export interface MailTestSendResult {
+  status: string;
+  shortId?: string;
+  submissionId?: string;
+  acceptedAt?: string;
+  message: string;
+  errorCategory?: string;
 }
 
 // Mirrors protocol.MarketSkill. MarketSkill 是技能市场（lea-config / lea-gateway）里的一条。 与本包里其它 DTO 一样，它是**桌面自己的线上形状**，不是上游 API 的原样转发： 上游返回 snake_case 且带一堆界面用不到的列（is_builtin / can_edit / pending_publish / system_prompt 全文 …），照抄进前端只会让市场页跟着上游的表结构 走。这里只留画得出来、装得上的那几个字段，上游加列不必动前端。
@@ -502,6 +736,11 @@ export interface ModelReference {
 export interface OABlocked {
   toolUseId: string;
   localModel: string;
+}
+
+// Mirrors protocol.OpenMailOfficialURLRequest. OpenMailOfficialURLRequest 只打开固定官方 URL，不接受任意地址。
+export interface OpenMailOfficialURLRequest {
+  page: string;
 }
 
 // Mirrors protocol.OpenSessionInfo. OpenSessionInfo 描述**此刻开着**的一条会话，供界面画会话列表。 与 SessionSummary 的分工：那个是工作区里**存下来**的历史会话（标题、时间、 回合数），这个是当前进程里活着的会话。界面上是两栏：「打开中」与「历史」。 只带后端独有的事实。标题走 session:renamed 事件与 SessionSummary，待审批数在 前端的授权队列里——都不必在这里重复一遍，重复就会出现两个版本互相矛盾。
@@ -608,6 +847,31 @@ export interface PlanStep {
 export interface PlatformImageCapability {
   model: ModelReference;
   supportsImages: boolean;
+}
+
+// Mirrors protocol.PrepareMailSendRequest. PrepareMailSendRequest 校验并冻结当前修订，返回一次性确认令牌与只读预览。
+export interface PrepareMailSendRequest {
+  draftId: string;
+  expectedRevision: number;
+}
+
+// Mirrors protocol.PrepareMailSendResult. PrepareMailSendResult 含 confirmationId 与只读预览；不发信。
+export interface PrepareMailSendResult {
+  confirmationId: string;
+  expiresAtUtc: string;
+  preview: MailSendPreview;
+}
+
+// Mirrors protocol.PreviewLifecycle. PreviewLifecycle 让桌面文件预览缓存与会话实例重建对齐。 Phase 为 invalidating／ready／closed。ready 携带新的 host generation； invalidating／closed 可将 Generation 留空。不覆盖聊天内静态 HTML 预览预算。
+export interface PreviewLifecycle {
+  sessionId: string;
+  phase: string;
+  generation?: string;
+}
+
+// Mirrors protocol.PreviewMailContactImportRequest. PreviewMailContactImportRequest / Result。
+export interface PreviewMailContactImportRequest {
+  rows: MailContactImportRow[] | null;
 }
 
 // Mirrors protocol.ProjectContextInfo. ProjectContextInfo is the workspace's project-instructions file (RUNCODE.md or AGENT.md), for viewing and editing.
@@ -741,6 +1005,20 @@ export interface RecordingInfo {
   dir?: string;
 }
 
+// Mirrors protocol.RemoveMailAccountRequest. RemoveMailAccountRequest 删除已保存账号与密文。
+export interface RemoveMailAccountRequest {
+  expectedRevision: number;
+}
+
+// Mirrors protocol.ResolvedUsageQuery. ResolvedUsageQuery 是总览返回范围之后，日志与分组共用的查询条件；翻页沿用它， 不再各自解析相对时间。
+export interface ResolvedUsageQuery {
+  tenantId: string;
+  snapshotSeq?: string;
+  effectiveRange: UsageEffectiveRange;
+  providerId?: string;
+  model?: string;
+}
+
 // Mirrors protocol.ResultImage. ResultImage is an inline image a tool returned (Data is base64 in JSON).
 export interface ResultImage {
   media_type?: string;
@@ -842,6 +1120,42 @@ export interface SaveCustomModelRequest {
   clearAPIKey?: boolean;
 }
 
+// Mirrors protocol.SaveMailAccountRequest. SaveMailAccountRequest 保存当前表单。Password 留空保留旧值；ClearPassword 才清空。 ConfigFingerprint 必须来自同配置的 TestMailConnection 成功结果。
+export interface SaveMailAccountRequest {
+  address: string;
+  displayName: string;
+  version: string;
+  password?: string;
+  clearPassword?: boolean;
+  configFingerprint: string;
+  expectedRevision: number;
+  enabled: boolean;
+}
+
+// Mirrors protocol.SaveMailContactRequest. SaveMailContactRequest 新建或 CAS 更新联系人。
+export interface SaveMailContactRequest {
+  id?: string;
+  name: string;
+  emails: string[] | null;
+  expectedRevision: number;
+}
+
+// Mirrors protocol.SaveMailDraftRequest. SaveMailDraftRequest 保存用户修订（CAS）。
+export interface SaveMailDraftRequest {
+  id: string;
+  expectedRevision: number;
+  accountId: string;
+  subject: string;
+  bodyMarkdown: string;
+  to: MailAddressView[] | null;
+  cc: MailAddressView[] | null;
+  bcc: MailAddressView[] | null;
+  sendMode: string;
+  dispatchMode: string;
+  scheduledLocal?: string;
+  timeZone?: string;
+}
+
 // Mirrors protocol.SaveModelContextSettingsRequest. SaveModelContextSettingsRequest replaces or clears one model preference.
 export interface SaveModelContextSettingsRequest {
   model: ModelReference;
@@ -850,6 +1164,7 @@ export interface SaveModelContextSettingsRequest {
 
 // Mirrors protocol.SaveSettingsRequest. SaveSettingsRequest 只包含设置页拥有的字段，连接与租户由专用命令管理。
 export interface SaveSettingsRequest {
+  sessionId?: string;
   permissionMode: string;
   harmJudgeModel: string;
   harmJudgeVotes: number;
@@ -867,6 +1182,12 @@ export interface SecretStorage {
   ok: boolean;
   reason?: string;
   fix?: string;
+}
+
+// Mirrors protocol.SendMailTestToSelfRequest. SendMailTestToSelfRequest 向已保存账号自身发固定测试信；无收件人字段。
+export interface SendMailTestToSelfRequest {
+  expectedRevision: number;
+  clientRequestId?: string;
 }
 
 // Mirrors protocol.SessionInfo. SessionInfo is the display state returned when a session starts and by Status.
@@ -1024,6 +1345,13 @@ export interface SubmitQuestionRequest {
   allowSteering: boolean;
 }
 
+// Mirrors protocol.TestMailConnectionRequest. TestMailConnectionRequest 使用当前表单值探测 SMTP，不落盘、不发信。
+export interface TestMailConnectionRequest {
+  address: string;
+  password: string;
+  version: string;
+}
+
 // Mirrors protocol.ToolEvent. ToolEvent is the wire form of one tool-lifecycle update.
 export interface ToolEvent {
   type: ToolEventType;
@@ -1098,6 +1426,193 @@ export interface UpdateInfo {
   installHint: string;
 }
 
+// Mirrors protocol.UsageBucket. UsageBucket 是趋势里的一个时间桶（首尾可能是被裁剪的部分桶）。coverage 取 known（已覆盖，没有记录就是真 0）/ gap（有证据的采集缺口）/ unknown（覆盖未知）。
+export interface UsageBucket {
+  startAt: string;
+  endAt: string;
+  requestCount: string;
+  inputTokens: string | null;
+  outputTokens: string | null;
+  totalTokens: string | null;
+  cacheHitTokens: string | null;
+  cacheEligibleInputTokens: string | null;
+  coverage: string;
+}
+
+// Mirrors protocol.UsageCapabilities. UsageCapabilities 声明本次数据能可靠支持哪些维度；本机记录支持请求状态，TTFT 未采集。
+export interface UsageCapabilities {
+  providerBreakdown: boolean;
+  cacheMetrics: boolean;
+  requestStatus: boolean;
+  ttft: boolean;
+}
+
+// Mirrors protocol.UsageCoverageGap. UsageCoverageGap 是一段有证据的采集缺口。
+export interface UsageCoverageGap {
+  startAt: string;
+  endAt: string;
+  reason?: string;
+}
+
+// Mirrors protocol.UsageDimensionRow. UsageDimensionRow 是一个模型或供应商的汇总；供应商无法确定时归入 unknown 分组。
+export interface UsageDimensionRow {
+  id: string;
+  name: string;
+  totals: UsageTotals;
+}
+
+// Mirrors protocol.UsageDimensionsPage. UsageDimensionsPage 是一页分组汇总，按请求数降序、ID 稳定排序。
+export interface UsageDimensionsPage {
+  items: UsageDimensionRow[] | null;
+  groupBy: string;
+  page: number;
+  pageSize: number;
+  totalCount: string;
+  hasMore: boolean;
+  effectiveRange: UsageEffectiveRange;
+  queryKey: string;
+}
+
+// Mirrors protocol.UsageDimensionsQuery. UsageDimensionsQuery 读取按模型或供应商分组的汇总（groupBy = model / provider）。 pageSize 只能是 50/100，page 从 1 开始。
+export interface UsageDimensionsQuery {
+  query: ResolvedUsageQuery;
+  groupBy: string;
+  search?: string;
+  page: number;
+  pageSize: number;
+}
+
+// Mirrors protocol.UsageEffectiveRange. UsageEffectiveRange 是桌面端为一次查询固定下来的半开区间 [startAt, endAt)。
+export interface UsageEffectiveRange {
+  startAt: string;
+  endAt: string;
+  timezone: string;
+}
+
+// Mirrors protocol.UsageOverview. UsageOverview 是同一次本机快照读取到的汇总、趋势与质量。dataAsOf 是本机读取时刻； local_platform 来源不使用 replicaLagSeconds。
+export interface UsageOverview {
+  scopeId: string;
+  snapshotSeq?: string;
+  collectionStartedAt?: string;
+  storageStatus?: string;
+  statusCounts?: UsageStatusCounts;
+  queryKey: string;
+  effectiveRange: UsageEffectiveRange;
+  dataAsOf: string;
+  summary: UsageTotals;
+  trend: UsageBucket[] | null;
+  capabilities: UsageCapabilities;
+  empty: boolean;
+  coverageStart: string | null;
+  coverageGaps: UsageCoverageGap[] | null;
+  coverageStatus: string;
+  coverageMessage?: string;
+  sourceKind?: string;
+  replicaLagSeconds: number | null;
+  consistency?: string;
+  mappingVersion?: string;
+}
+
+// Mirrors protocol.UsageQuality. UsageQuality 描述一组统计的口径覆盖：tokenCoverage / cacheCoverage 取 complete / partial / none；containsEstimates 表示合计含本地近似缓存（非供应商精确命中）； legacy 标记说明合计里含无法确认来源的历史口径。
+export interface UsageQuality {
+  tokenCoverage: string;
+  cacheCoverage: string;
+  containsEstimates: boolean;
+  containsLegacyUnknown: boolean;
+  containsLegacyInferredCache: boolean;
+  invalidRecordCount: string;
+}
+
+// Mirrors protocol.UsageQuery. UsageQuery 是总览查询。range 取 today / last24h / last7d / last14d / last30d / all / custom；custom 时 startAt 必填，endAt 与 followNow 二选一（followNow 只是 页面偏好：每次刷新由桌面端固定成读取时刻）。timezone 固定 Asia/Shanghai。
+export interface UsageQuery {
+  tenantId: string;
+  range: string;
+  startAt?: string;
+  endAt?: string;
+  followNow: boolean;
+  timezone: string;
+  providerId?: string;
+  model?: string;
+}
+
+// Mirrors protocol.UsageRequestRow. UsageRequestRow 是一条已入账的消费记录，只有计量与口径，没有正文或成本。 meterKind 不是 tokens 时 Token 各列为 null，用量见 usageQuantity + usageUnit。
+export interface UsageRequestRow {
+  id: string;
+  status?: string;
+  recordedAt: string;
+  startedAt: string | null;
+  model: string;
+  providerId: string | null;
+  providerName: string | null;
+  meterKind: string;
+  usageQuantity: string | null;
+  usageUnit: string | null;
+  inputTokens: string | null;
+  outputTokens: string | null;
+  cacheHitTokens: string | null;
+  cacheMissTokens: string | null;
+  reasoningTokens: string | null;
+  durationMs: number | null;
+  quality: UsageRowQuality;
+}
+
+// Mirrors protocol.UsageRequestsPage. UsageRequestsPage 是一页请求日志；totalCount 与 nextCursor 绑定同一个本机快照水位、范围与筛选。
+export interface UsageRequestsPage {
+  items: UsageRequestRow[] | null;
+  totalCount: string;
+  pageSize: number;
+  nextCursor?: string;
+  hasMore: boolean;
+  effectiveRange: UsageEffectiveRange;
+  queryKey: string;
+}
+
+// Mirrors protocol.UsageRequestsQuery. UsageRequestsQuery 读取一页请求日志。第一页不带 cursor；pageSize 只能是 20/50/100。
+export interface UsageRequestsQuery {
+  query: ResolvedUsageQuery;
+  cursor?: string;
+  pageSize: number;
+}
+
+// Mirrors protocol.UsageRowQuality. UsageRowQuality 是单条记录各项用量的来源口径（reported / estimated / derived / legacyUnknown / legacyInferred / unavailable）。
+export interface UsageRowQuality {
+  tokenSource: string;
+  cacheSource: string;
+  reasoningSource: string;
+}
+
+// Mirrors protocol.UsageStatusCounts. UsageStatusCounts 保留在途与五种终态的独立计数，pending 不进入已完成请求数。
+export interface UsageStatusCounts {
+  pending: string;
+  succeeded: string;
+  failed: string;
+  cancelled: string;
+  unknown: string;
+  saveFailed: string;
+}
+
+// Mirrors protocol.UsageTotals. UsageTotals 是一组记录的聚合。tokenRequestCount 是全部已结束的 LLM/识图调用数， sampleCount 是其中有可信数值的样本数；totalTokens 汇总所有已知输入与输出。 totalTokens = inputTokens + outputTokens（缓存是输入 子集、思考是输出子集，都不再相加）；缓存三项只统计可信缓存子集，命中率是 SUM(命中)/SUM(可信输入)。
+export interface UsageTotals {
+  requestCount: string;
+  tokenRequestCount: string;
+  inputTokenSampleCount?: string;
+  outputTokenSampleCount?: string;
+  totalTokenSampleCount?: string;
+  inputTokens: string | null;
+  outputTokens: string | null;
+  totalTokens: string | null;
+  cacheHitTokens: string | null;
+  cacheMissTokens: string | null;
+  cacheEligibleInputTokens: string | null;
+  cacheHitRate: number | null;
+  cacheKnownRequestCount: string;
+  cacheEligibleRequestCount: string;
+  reasoningTokens: string | null;
+  durationSampleCount: string;
+  averageDurationMs: number | null;
+  quality: UsageQuality;
+}
+
 // Mirrors protocol.VisionSettings. VisionSettings configures the fixed destination for automatic image analysis.
 export interface VisionSettings {
   disabled?: boolean;
@@ -1109,4 +1624,10 @@ export interface VisionSettings {
 // Mirrors protocol.Warning. Warning is a non-fatal diagnostic surfaced to the UI.
 export interface Warning {
   message: string;
+}
+
+// Mirrors protocol.WindowCapabilitiesView. WindowCapabilitiesView 是宿主窗口能力只读快照；不查任务库。
+export interface WindowCapabilitiesView {
+  available: boolean;
+  backgroundSupported: boolean;
 }

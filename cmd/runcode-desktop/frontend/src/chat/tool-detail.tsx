@@ -2,10 +2,12 @@
 // 与返回内容(匹配文件树 / 图片 / 输出行)。被顶层执行卡与子代理卡共用。
 import { useMemo, useState, type ReactNode } from 'react'
 import { Icon } from '@/ui/icons'
+import { BTN } from '@/ui/tokens'
 import { networkRouteLabel } from '@/core/network-route'
 import { type ToolEvent } from '@/core/bridge'
 import { useStickToBottom } from '@/hooks/use-stick-to-bottom'
 import { buildFileTree, classifyPreview, fileColor, kindIcon, type FileNode } from '@/preview/classify'
+import { parseMailDraftReady, useMailDraftActions } from './mail-draft-actions'
 import { formatInput, lineClass, toolInputObj, parseToolInput } from './tool-text'
 
 // kvRows renders a compact key→value table for a tool's structured input.
@@ -80,8 +82,40 @@ function ToolInputView({ tool }: { tool: ToolEvent }) {
     case 'WebFetch':
       if (s('url')) return kvRows([['URL', s('url')], ['路线', networkRouteLabel(o.proxy)], o.diagnose_only === true && ['方式', '仅诊断，不抓取正文']])
       break
+    case 'search_contacts':
+      return kvRows([['查询', s('query')]])
+    case 'add_mail_contact':
+      return kvRows([
+        !!s('name') && ['姓名', s('name')],
+        !!s('email') && ['邮箱', s('email')],
+      ])
+    case 'send_email': {
+      const addrs = (v: unknown) => Array.isArray(v)
+        ? (v as { address?: string; name?: string }[]).map((a) => {
+          const addr = a.address?.trim()
+          if (!addr) return ''
+          const name = a.name?.trim()
+          return name ? `${name} <${addr}>` : addr
+        }).filter(Boolean).join(', ')
+        : ''
+      const to = addrs(o.to)
+      const cc = addrs(o.cc)
+      return kvRows([
+        !!s('subject') && ['主题', s('subject')],
+        !!to && ['收件人', to],
+        !!cc && ['抄送', cc],
+        !!s('sendMode') && ['发送方式', s('sendMode')],
+        !!s('dispatchMode') && ['投递', s('dispatchMode')],
+        !!s('bodyMarkdown') && ['正文', clipPreview(s('bodyMarkdown'), 120)],
+      ])
+    }
   }
   return <RawJson value={o} />
+}
+
+function clipPreview(s: string, n: number) {
+  const t = s.replace(/\s+/g, ' ').trim()
+  return t.length <= n ? t : t.slice(0, n) + '…'
 }
 
 // MatchedFileTree renders a Glob/Grep matched-file list as a collapsible
@@ -147,12 +181,31 @@ export function ToolDetail({ tool }: { tool: ToolEvent }) {
   const outScroll = useStickToBottom<HTMLPreElement>(out.length)
   const img = tool.image
   const imgSrc = img ? (img.url || (img.data ? `data:${img.media_type || 'image/png'};base64,${img.data}` : '')) : ''
+  const mailActions = useMailDraftActions()
+  const mailReady = tool.toolName === 'send_email' ? parseMailDraftReady(tool) : null
   return (
     <div className="min-w-0 flex flex-col gap-2.5">
       <div>
         <div className="text-[11px] text-faint mb-1 tracking-wide">参数</div>
         <ToolInputView tool={tool} />
         {tool.toolName === 'analyze_image' && ((tool.inputTokens ?? 0) + (tool.outputTokens ?? 0) > 0) && <p className="text-[11px] text-muted mt-2">识图用量：输入 {tool.inputTokens ?? 0} / 输出 {tool.outputTokens ?? 0} tokens · 独立调用用量；分析文字计入主模型上下文</p>}
+        {mailReady && (
+          <div className="mt-2 flex flex-col gap-2">
+            <div className="flex flex-wrap gap-2 items-center">
+              <span className="text-[12px] text-muted">草稿已就绪 · 修订 {mailReady.revision ?? '—'}</span>
+              <button type="button" className={BTN} onClick={() => mailActions.openDraft(mailReady.draftId)}>编辑草稿</button>
+              <button type="button" className={BTN} onClick={() => mailActions.openDraft(mailReady.draftId)}>查看草稿</button>
+            </div>
+            {mailReady.needsMailSetup && (
+              <div className="flex flex-wrap gap-2 items-center text-[12px] text-amberink">
+                <span>尚未设置邮箱地址与密码，确认发送前请先接入邮箱。</span>
+                <button type="button" className="text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 text-[12px]" onClick={() => mailActions.openMailSettings()}>
+                  前往邮箱设置
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div>

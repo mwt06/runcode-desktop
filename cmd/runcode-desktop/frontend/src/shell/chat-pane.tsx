@@ -19,6 +19,7 @@ import { PlanPill } from '@/chat/plan-pill'
 import { PlanBoard, PlanStageBar } from '@/chat/plan-board'
 import { ReplyArtifacts } from '@/chat/reply-artifacts'
 import { type PreviewTab } from '@/preview/tabs'
+import type { CodePreviewTarget } from '@/preview/code-preview'
 import { PlanStates, type PlanSnapshot } from '@/core/bridge'
 import { type Plan } from '@/session/use-plan'
 
@@ -26,9 +27,11 @@ export function ChatPane({
   blocks, busy, cwd, userName, plan, planOpen, onPlanToggle, planning,
   harmAllows, oaBlocked, revertedEdits, files, tabs,
   scrollRef, onScroll,
-  onAnswer, onOpenFile, onReviewEdit, onUndoEdit, resolveFile,
+  onAnswer, onOpenFile, onOpenCodePreview, onReviewEdit, onUndoEdit, resolveFile,
+  sessionId,
   recorderCard,
   onGenerateMinutes, onRetryQuestion, onEditQuestion, questionActionsDisabled,
+  onOpenMailDraft, onOpenMailSettings,
 }: {
   onRetryQuestion?: (id: string) => void
   onEditQuestion?: (id: string) => void
@@ -52,6 +55,8 @@ export function ChatPane({
   onScroll: () => void
   onAnswer: (text: string) => void
   onOpenFile: (relPath: string) => void
+  onOpenCodePreview?: (target: CodePreviewTarget) => void
+  sessionId?: string
   onReviewEdit: (snapshotId: string, relPath: string) => void
   onUndoEdit: (snapshotId: string) => void
   resolveFile: (token: string) => string | null
@@ -60,6 +65,8 @@ export function ChatPane({
   recorderCard?: ReactNode
   // onGenerateMinutes 由历史里的录音卡片触发「重新生成纪要」。
   onGenerateMinutes?: (mark: RecordingMark) => void
+  onOpenMailDraft?: (draftId: string) => void
+  onOpenMailSettings?: () => void
 }) {
   const groups = groupBlocks(blocks)
   // 计划胶囊上的聚合数字：本会话改过的文件数与累计增删行数。
@@ -143,7 +150,7 @@ export function ChatPane({
               <BotRow key={g.id}><AgentTaskGroup tasks={g.tasks} /></BotRow>
             ) : (
               <div key={g.block.id}>
-                <BlockView onRetryQuestion={onRetryQuestion} onEditQuestion={onEditQuestion} questionActionsDisabled={questionActionsDisabled} block={g.block} onOpenFile={onOpenFile} resolveFile={resolveFile} onGenerateMinutes={onGenerateMinutes} />
+                <BlockView onRetryQuestion={onRetryQuestion} onEditQuestion={onEditQuestion} questionActionsDisabled={questionActionsDisabled} block={g.block} onOpenFile={onOpenFile} onOpenCodePreview={onOpenCodePreview} resolveFile={resolveFile} onGenerateMinutes={onGenerateMinutes} sessionId={sessionId} onOpenMailDraft={onOpenMailDraft} onOpenMailSettings={onOpenMailSettings} />
                 {g.block.kind === 'assistant' && (
                   <ReplyArtifacts text={g.block.text} files={files} tabs={tabs} onOpen={onOpenFile} />
                 )}

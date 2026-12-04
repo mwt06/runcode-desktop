@@ -177,7 +177,7 @@ func TestOALockPolicyBlocksEgressOnlyWhenLocked(t *testing.T) {
 	}
 
 	locked = "qwen3.6-27b"
-	for _, name := range []string{websearch.ToolName, webfetch.Tool{}.Name()} {
+	for _, name := range []string{websearch.ToolName, webfetch.Tool{}.Name(), "send_email"} {
 		d := policy.Decide(context.Background(), permissions.Action{ToolName: name})
 		if d.Effect != permissions.EffectDeny {
 			t.Fatalf("locked session: %s was allowed to reach the network", name)
@@ -187,7 +187,7 @@ func TestOALockPolicyBlocksEgressOnlyWhenLocked(t *testing.T) {
 		}
 	}
 	// 其余工具照常透传——封的是出网,不是把会话变成只读。
-	for _, name := range []string{"Read", "Bash", "oa_todo"} {
+	for _, name := range []string{"Read", "Bash", "oa_todo", "search_contacts", "add_mail_contact"} {
 		if d := policy.Decide(context.Background(), permissions.Action{ToolName: name}); d.Effect != permissions.EffectAllow {
 			t.Errorf("locked session: %s should still fall through to the inner policy", name)
 		}

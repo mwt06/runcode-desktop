@@ -32,6 +32,8 @@ import {
   type AgentNested,
   type Block,
 } from '@/chat/blocks'
+import { rehydrateMailDraftNotes, stampMailDraftNote } from '@/chat/mail-draft-note'
+import { rehydrateMailSetupNotes, stampMailSetupRequired } from '@/chat/mail-setup-note'
 import { basename } from '@/core/paths'
 import { digestDisplayText, docDisplayText, minutesDisplayText, parseRecordingMarker, type RecordingMark } from '@/recorder/minutes'
 import {
@@ -269,6 +271,8 @@ export function useConversation({ focusedId, infoRef, permissions, onFilesChange
           if (end.inputTokens > 0 || end.outputTokens > 0) {
             next = [...next, { kind: 'usage', id: nextID(), inTok: end.inputTokens, outTok: end.outputTokens, durMs: end.durationMs }]
           }
+          next = stampMailSetupRequired(next)
+          next = stampMailDraftNote(next)
           return next
         })
       }),
@@ -518,6 +522,7 @@ export function useConversation({ focusedId, infoRef, permissions, onFilesChange
         }]
       }),
     )
+    setBlocks((prev) => rehydrateMailSetupNotes(rehydrateMailDraftNotes(prev)))
     const edits = (await listEdits(sid)) ?? []
     if (isStale()) return
     if (edits.length > 0) {

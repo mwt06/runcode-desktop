@@ -22,11 +22,13 @@ package desktop
 //
 // Bash 本来就要逐次审批,用户点了确认就是用户自己的决定,那是知情的授权而不是模型
 // 的自作主张。而且这是一个办公助手,封掉 Bash 等于让它在锁定后基本不能干活。这里
-// 封的是**不需要用户点头就能出网**的那两条。
+// 封的是**不需要用户点头就能出网**的那两条，以及会把 OA 内容带进外发草稿的 send_email。
+// search_contacts 只读本机通信录，不封。
 
 import (
 	"context"
 
+	"github.com/wt68/runcode/internal/mailtool"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/permissions"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/tools/webfetch"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/tools/websearch"
@@ -47,6 +49,7 @@ const reasonOALocked permissions.Reason = "oa_locked"
 var oaEgressTools = map[string]bool{
 	websearch.Tool{}.Name(): true,
 	webfetch.Tool{}.Name():  true,
+	mailtool.SendEmailName:  true,
 }
 
 // oaLockPolicy 在会话被 OA 锁定后拒绝出网工具,其余一律透传给内层策略。

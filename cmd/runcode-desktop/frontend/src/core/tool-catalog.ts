@@ -30,6 +30,9 @@ export const BUILTIN_TOOLS: Record<string, BuiltinTool> = {
   AskUser: { label: '询问用户', desc: '向用户提问并停下等待回复，用于需要用户决策或缺少关键信息时。' },
   analyze_image: { verb: '识别图片', label: '图片识别', desc: '仅文本模型使用设置中的识图模型分析已授权图片；不改变主模型。' },
   open_browser: { verb: '打开浏览器', label: '打开本地网页', desc: '经批准在系统浏览器打开本机的确认页或预览页；不会代你点击或确认(仅桌面版)。' },
+  search_contacts: { verb: '查找联系人', label: '查找通信录', desc: '在本地通信录中按姓名或邮箱子串查询，最多 20 条；同名不猜地址(仅桌面版)。' },
+  add_mail_contact: { verb: '添加联系人', label: '添加通信录', desc: '将姓名与邮箱写入本地通信录；邮箱格式不正确时拒绝保存并提示修改(仅桌面版)。' },
+  send_email: { verb: '准备邮件', label: '准备邮件草稿', desc: '创建可编辑邮件草稿并返回 draft_ready；不直接 SMTP 发送，需用户在邮箱页确认(仅桌面版)。' },
   open_preview: { verb: '预览', label: '预览产物', desc: '在桌面预览面板打开工作区文件(仅桌面版)。' },
   ReadOffice: { verb: '读取文档', label: '读取 Office 文档', desc: '把 .docx/.xlsx/.pptx 读成结构化文本(文字、字体、格式、版式)，按页返回，长文档可续读(仅桌面版)。' },
   // plan_write 有意不给 verb：它不出现在工具行里，产出直接进计划模式的阶段进度条与

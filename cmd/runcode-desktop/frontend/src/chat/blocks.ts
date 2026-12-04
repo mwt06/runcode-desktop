@@ -10,7 +10,7 @@ import { type RecordingMark } from '@/recorder/minutes'
 export type AgentNested = { agent: string; text: string; tools: ToolEvent[]; usage?: { inTok: number; outTok: number; durMs?: number } }
 export type Block =
   | { kind: 'user'; id: string; questionId?: string; text: string; ts: string; attachments?: string[] }
-  | { kind: 'assistant'; id: string; text: string; thinking?: string; streaming: boolean; ts: string }
+  | { kind: 'assistant'; id: string; text: string; thinking?: string; streaming: boolean; ts: string; mailDraftId?: string; mailSetupRequired?: boolean }
   | { kind: 'tool'; id: string; tool: ToolEvent; nested?: AgentNested }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'warning'; id: string; text: string }

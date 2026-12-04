@@ -38,3 +38,12 @@ type ArtifactReference struct {
 type DirectoryAccessChanged struct {
 	Workspace string `json:"workspace"`
 }
+
+// PreviewLifecycle 让桌面文件预览缓存与会话实例重建对齐。
+// Phase 为 invalidating／ready／closed。ready 携带新的 host generation；
+// invalidating／closed 可将 Generation 留空。不覆盖聊天内静态 HTML 预览预算。
+type PreviewLifecycle struct {
+	SessionID  string `json:"sessionId"`
+	Phase      string `json:"phase"`
+	Generation string `json:"generation,omitempty"`
+}

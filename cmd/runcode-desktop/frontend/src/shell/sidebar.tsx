@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@/ui/confirm-dialog'
 import { Popover } from '@/ui/popover'
 import { basename } from '@/core/paths'
 import { type SessionSummary } from '@/core/bridge'
+import { MoreMenu } from './more-menu'
 
 // Sidebar 是主界面左栏：新建对话、页面导航、最近对话列表与工作区切换器。
 // 全部数据与动作经 props 注入（自身只持有弹层/确认框的局部状态），与 App 的
@@ -26,6 +27,7 @@ export interface OpenSessionRow {
 // 与顶部那三个（对话/插件/市场）分开，是因为它们的使用频次差一个数量级——六个入口
 // 并排会让每天要点很多次的那几个和一周点不了一次的挤在一起抢注意力。
 const PROFILE_NAV = [
+  { label: '用量统计', name: 'chart', view: 'usage' as const },
   { label: '记忆', name: 'file', view: 'memory' as const },
   { label: '权限', name: 'shield', view: 'permissions' as const },
   { label: '设置', name: 'settings', view: 'settings' as const },
@@ -46,6 +48,7 @@ export function Sidebar({
   onDelete,
   view,
   onNav,
+  onOpenMail,
   onNew,
   onResume,
   userName,
@@ -63,8 +66,9 @@ export function Sidebar({
   onPickWorkspace: (path: string) => void
   onSwitchWorkspace: () => void
   onDelete: (id: string) => void
-  view: 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory'
-  onNav: (v: 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory') => void
+  view: 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory' | 'usage' | 'mail'
+  onNav: (v: 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory' | 'usage' | 'mail') => void
+  onOpenMail: () => void
   onNew: () => void
   onResume: (id: string) => void
   // 已登录用户的展示名与头像;未登录为空——此时用户区照样渲染(里面装着设置/权限/
@@ -131,6 +135,7 @@ export function Sidebar({
             {!collapsed && n.label}
           </div>
         ))}
+        <MoreMenu collapsed={collapsed} active={view === 'mail'} onOpenMail={onOpenMail} />
       </nav>
       {collapsed ? (
         // 撑开中间，让工作区按钮保持贴底（展开态由最近对话列表的 flex-1 承担）。

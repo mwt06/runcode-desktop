@@ -155,4 +155,42 @@ var CommandKinds = map[string]hostproto.CommandKind{
 	"RemoveRuntime":    hostproto.CommandTrigger,
 	"InstallUpdate":    hostproto.CommandTrigger,
 	"RevealUpdate":     hostproto.CommandTrigger,
+
+	// 用量统计（USAGE-001）：只读本机平台调用记录；不提供重算、导出或读取日志正文。
+	"GetUsageOverview":     hostproto.CommandQuery,
+	"GetUsageRequests":     hostproto.CommandQuery,
+	"GetUsageDimensions":   hostproto.CommandQuery,
+	"GetLocalUsageTenants": hostproto.CommandQuery,
+	"ResetLocalUsageStore": hostproto.CommandTrigger,
+
+	// 邮箱账号（设置接入向导）。查询可重试；保存/禁用/删除幂等目标态；
+	// 连接测试与本人发信/打开官网是 trigger（有界副作用，不可安全重放）。
+	"GetMailSettings":        hostproto.CommandQuery,
+	"SaveMailAccount":        hostproto.CommandIdempotentSet,
+	"DisableMailAccount":     hostproto.CommandIdempotentSet,
+	"RemoveMailAccount":      hostproto.CommandIdempotentSet,
+	"ConfirmMailTestReceipt": hostproto.CommandIdempotentSet,
+	"TestMailConnection":     hostproto.CommandTrigger,
+	"SendMailTestToSelf":     hostproto.CommandTrigger,
+	"OpenMailOfficialURL":    hostproto.CommandTrigger,
+
+	// 通信录 / 草稿 / 发件箱。
+	"ListMailContacts":         hostproto.CommandQuery,
+	"SaveMailContact":          hostproto.CommandIdempotentSet,
+	"DeleteMailContact":        hostproto.CommandIdempotentSet,
+	"PreviewMailContactImport": hostproto.CommandQuery,
+	"CommitMailContactImport":  hostproto.CommandTrigger,
+	"ListMailDrafts":           hostproto.CommandQuery,
+	"GetMailDraft":             hostproto.CommandQuery,
+	"CreateMailDraft":          hostproto.CommandTrigger,
+	"SaveMailDraft":            hostproto.CommandIdempotentSet,
+	"DeleteMailDraft":          hostproto.CommandIdempotentSet,
+	"PrepareMailSend":          hostproto.CommandTrigger,
+	"ConfirmMailSend":          hostproto.CommandTrigger,
+	"ListMailOutbox":           hostproto.CommandQuery,
+
+	// 窗口关闭与退出。支持后台的宿主可以只藏主窗；退出始终先确认。
+	"CloseMainWindow":       hostproto.CommandTrigger,
+	"RequestAppExit":        hostproto.CommandTrigger,
+	"GetWindowCapabilities": hostproto.CommandQuery,
 }

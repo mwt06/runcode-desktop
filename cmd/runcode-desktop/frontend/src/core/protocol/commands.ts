@@ -5,7 +5,7 @@
 // Regenerate with: go run ./tools/protogen
 
 import { Call } from '@wailsio/runtime';
-import type { AgentList, AgentSaveRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CompactResult, ContextAuditInfo, CustomModel, DirectoryAccessRequest, DirectoryAccessView, EditDiff, EditRecord, Info, MCPServerInfo, MCPServerInput, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, ToolInfo, UpdateInfo, VisionSettings } from './types';
+import type { AgentList, AgentSaveRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CommitMailContactImportRequest, CompactResult, ConfirmMailSendRequest, ConfirmMailSendResult, ConfirmMailTestReceiptRequest, ContextAuditInfo, CreateMailDraftRequest, CustomModel, DeleteMailContactRequest, DeleteMailDraftRequest, DirectoryAccessRequest, DirectoryAccessView, DisableMailAccountRequest, EditDiff, EditRecord, GetMailDraftRequest, Info, ListMailContactsRequest, ListMailDraftsRequest, ListMailOutboxRequest, MCPServerInfo, MCPServerInput, MailConnectionTestResult, MailContactImportPreview, MailContactView, MailDraftView, MailOutboxEntryView, MailSettings, MailTestSendResult, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenMailOfficialURLRequest, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, PrepareMailSendRequest, PrepareMailSendResult, PreviewMailContactImportRequest, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, RemoveMailAccountRequest, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveMailAccountRequest, SaveMailContactRequest, SaveMailDraftRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SendMailTestToSelfRequest, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, TestMailConnectionRequest, ToolInfo, UpdateInfo, UsageDimensionsPage, UsageDimensionsQuery, UsageOverview, UsageQuery, UsageRequestsPage, UsageRequestsQuery, VisionSettings, WindowCapabilitiesView } from './types';
 
 // APP 是 desktop.App 在 Wails v3 绑定表里的全限定名。v3 按
 // "<包路径>.<类型>.<方法>" 定位方法(pkg/application/bindings.go 的 fqn)。
@@ -73,6 +73,12 @@ export function closeAllSessions(): Promise<void> {
   return call<void>('CloseAllSessions');
 }
 
+// CloseMainWindow asks the native host to hide or exit the main window.
+// kind: trigger
+export function closeMainWindow(): Promise<void> {
+  return call<void>('CloseMainWindow');
+}
+
 // CloseSession 关掉一条会话（空串 = 聚焦的那条）。 与替换式打开时的关闭不同：那时条目要留着（界面上旧对话还在，「已编辑」卡片 得能继续复审）；用户主动关掉一条会话时它从界面上整个消失，条目一并移除， 聚焦顺势落到还开着的另一条上。
 // kind: trigger
 export function closeSession(sessionID: string): Promise<void> {
@@ -115,16 +121,40 @@ export function codexStatus(): Promise<CodexStatus> {
   return call<CodexStatus>('CodexStatus');
 }
 
+// CommitMailContactImport 提交导入。
+// kind: trigger
+export function commitMailContactImport(req: CommitMailContactImportRequest): Promise<MailContactView[] | null> {
+  return call<MailContactView[] | null>('CommitMailContactImport', req);
+}
+
 // Compact summarizes the oldest turns now and reports the message counts.
 // kind: trigger
 export function compact(sessionID: string): Promise<CompactResult> {
   return call<CompactResult>('Compact', sessionID);
 }
 
+// ConfirmMailSend 校验令牌后写入 queued/scheduled 投递意图；SMTP 由独立 dispatcher 执行。
+// kind: trigger
+export function confirmMailSend(req: ConfirmMailSendRequest): Promise<ConfirmMailSendResult> {
+  return call<ConfirmMailSendResult>('ConfirmMailSend', req);
+}
+
+// ConfirmMailTestReceipt 记录本人核实收到测试信。
+// kind: idempotent-set
+export function confirmMailTestReceipt(req: ConfirmMailTestReceiptRequest): Promise<MailSettings> {
+  return call<MailSettings>('ConfirmMailTestReceipt', req);
+}
+
 // ContextAuditStatus 报告上下文审核的当前状态（是否测试版、开关、查看地址、目录）。
 // kind: query
 export function contextAuditStatus(): Promise<ContextAuditInfo> {
   return call<ContextAuditInfo>('ContextAuditStatus');
+}
+
+// CreateMailDraft 新建空白用户草稿。
+// kind: trigger
+export function createMailDraft(req: CreateMailDraftRequest): Promise<MailDraftView> {
+  return call<MailDraftView>('CreateMailDraft', req);
 }
 
 // DeleteAgent removes a sub-agent file in the given scope and returns the list.
@@ -145,6 +175,18 @@ export function deleteMCPServer(name: string): Promise<void> {
   return call<void>('DeleteMCPServer', name);
 }
 
+// DeleteMailContact 删除联系人。
+// kind: idempotent-set
+export function deleteMailContact(req: DeleteMailContactRequest): Promise<void> {
+  return call<void>('DeleteMailContact', req);
+}
+
+// DeleteMailDraft 删除草稿箱中的草稿。
+// kind: idempotent-set
+export function deleteMailDraft(req: DeleteMailDraftRequest): Promise<void> {
+  return call<void>('DeleteMailDraft', req);
+}
+
 // DeleteRecording 删掉一场录音（连同音频）。未知 id 是幂等 no-op。
 // kind: idempotent-set
 export function deleteRecording(id: string): Promise<void> {
@@ -161,6 +203,12 @@ export function deleteSession(id: string): Promise<void> {
 // kind: idempotent-set
 export function deleteSkill(name: string, scope: string): Promise<SkillList> {
   return call<SkillList>('DeleteSkill', name, scope);
+}
+
+// DisableMailAccount 禁用账号但保留密文配置。
+// kind: idempotent-set
+export function disableMailAccount(req: DisableMailAccountRequest): Promise<MailSettings> {
+  return call<MailSettings>('DisableMailAccount', req);
 }
 
 // DiscardRecording 放弃这一场：停掉并删掉整个目录。
@@ -187,6 +235,24 @@ export function forkQuestion(ref: QuestionReference): Promise<ResumedSession> {
   return call<ResumedSession>('ForkQuestion', ref);
 }
 
+// GetLocalUsageTenants 只读本机 SQLite 中当前账号与 Bridge 关联过的历史租户， 并补上当前活动／会话租户（即使尚无采集记录），方便直接查看本机空统计。 它不访问 Bridge，也不切换聊天会话当前租户。
+// kind: query
+export function getLocalUsageTenants(): Promise<PassportTenant[] | null> {
+  return call<PassportTenant[] | null>('GetLocalUsageTenants');
+}
+
+// GetMailDraft 读取草稿。
+// kind: query
+export function getMailDraft(req: GetMailDraftRequest): Promise<MailDraftView> {
+  return call<MailDraftView>('GetMailDraft', req);
+}
+
+// GetMailSettings 返回脱敏邮箱设置；不含密码。
+// kind: query
+export function getMailSettings(): Promise<MailSettings> {
+  return call<MailSettings>('GetMailSettings');
+}
+
 // GetModelContextSettings reads defaults and local overrides for one model.
 // kind: query
 export function getModelContextSettings(ref: ModelReference): Promise<ModelContextView> {
@@ -205,10 +271,34 @@ export function getQuestion(ref: QuestionReference): Promise<QuestionDraft> {
   return call<QuestionDraft>('GetQuestion', ref);
 }
 
+// GetUsageDimensions 返回本机已采集的平台模型维度；供应商维度首期不提供。
+// kind: query
+export function getUsageDimensions(req: UsageDimensionsQuery): Promise<UsageDimensionsPage> {
+  return call<UsageDimensionsPage>('GetUsageDimensions', req);
+}
+
+// GetUsageOverview 返回当前登录账号与租户的本机汇总。
+// kind: query
+export function getUsageOverview(req: UsageQuery): Promise<UsageOverview> {
+  return call<UsageOverview>('GetUsageOverview', req);
+}
+
+// GetUsageRequests 返回固定本机快照中的一页调用记录。
+// kind: query
+export function getUsageRequests(req: UsageRequestsQuery): Promise<UsageRequestsPage> {
+  return call<UsageRequestsPage>('GetUsageRequests', req);
+}
+
 // GetVisionSettings returns credential-free image routing preferences.
 // kind: query
 export function getVisionSettings(): Promise<VisionSettings> {
   return call<VisionSettings>('GetVisionSettings');
+}
+
+// GetWindowCapabilities 只读已安装的窗口宿主；不查任务库。
+// kind: query
+export function getWindowCapabilities(): Promise<WindowCapabilitiesView> {
+  return call<WindowCapabilitiesView>('GetWindowCapabilities');
 }
 
 // GrantDirectoryAccess grants the explicitly selected directory and scope.
@@ -301,6 +391,24 @@ export function listMCPServers(): Promise<MCPServerInfo[] | null> {
   return call<MCPServerInfo[] | null>('ListMCPServers');
 }
 
+// ListMailContacts 列出通信录。
+// kind: query
+export function listMailContacts(req: ListMailContactsRequest): Promise<MailContactView[] | null> {
+  return call<MailContactView[] | null>('ListMailContacts', req);
+}
+
+// ListMailDrafts 列出仍可编辑的草稿（已投递的进发件箱，不在此出现）。
+// kind: query
+export function listMailDrafts(req: ListMailDraftsRequest): Promise<MailDraftView[] | null> {
+  return call<MailDraftView[] | null>('ListMailDrafts', req);
+}
+
+// ListMailOutbox 列出发件箱投递项（含终态与失败原因）。
+// kind: query
+export function listMailOutbox(req: ListMailOutboxRequest): Promise<MailOutboxEntryView[] | null> {
+  return call<MailOutboxEntryView[] | null>('ListMailOutbox', req);
+}
+
 // ListRecordings 列出历史录音，最近的在前。 顺带做崩溃恢复：进程被强杀过的会话在这里被标成 Interrupted，被截断的 WAV 也 在这里修好——列表是用户第一眼会看到的地方，修复放在这里最自然。 RecoverSessions 只回报它救过的那几场，所以完整清单要另取一次。
 // kind: query
 export function listRecordings(): Promise<RecordingInfo[] | null> {
@@ -359,6 +467,12 @@ export function openArtifact(sessionID: string, path: string): Promise<ArtifactR
 // kind: trigger
 export function openExternal(reference: string): Promise<void> {
   return call<void>('OpenExternal', reference);
+}
+
+// OpenMailOfficialURL 只打开固定官方页面。
+// kind: trigger
+export function openMailOfficialURL(req: OpenMailOfficialURLRequest): Promise<void> {
+  return call<void>('OpenMailOfficialURL', req);
 }
 
 // OpenSession **再开**一条会话，不关掉已经开着的那些。 workspace 为空是"就在当前工作区再开一条"；给了目录就在那个目录开——这是 **多工作区并行**的唯一入口。每条会话记着自己的目录（sessionEntry.workspace）， 工作区寻址的那批命令跟着聚焦走（见 focusLocked），预览服务器按目录共享并计数 （见 previewRef）。 它同时取代了原来的 SwitchWorkspace（关掉当前那条、在新目录重开一条）：换目录 不再意味着丢掉手上正在跑的会话。真要丢，从「打开中」里关掉它——那是一个明确的 动作，而不是换目录的副作用。 复用当前会话的 provider / 模型 / 凭据（与 NewSession 同一套 a.config），所以 并行的几条会话共用同一条连接——每会话独立连接不在本期范围内，见 docs/multi-session.md。模型倒是每会话可以不同：SetModel 本来就按会话生效。
@@ -457,6 +571,18 @@ export function planUpdate(sessionID: string, doc: PlanDoc): Promise<PlanRun> {
   return call<PlanRun>('PlanUpdate', sessionID, doc);
 }
 
+// PrepareMailSend 校验草稿修订并签发一次性 confirmationId。 不 SMTP；OA 锁在此与 Confirm 双检。v1 不冻结、不发送文件。
+// kind: trigger
+export function prepareMailSend(req: PrepareMailSendRequest): Promise<PrepareMailSendResult> {
+  return call<PrepareMailSendResult>('PrepareMailSend', req);
+}
+
+// PreviewMailContactImport 预览 CSV 导入。
+// kind: query
+export function previewMailContactImport(req: PreviewMailContactImportRequest): Promise<MailContactImportPreview> {
+  return call<MailContactImportPreview>('PreviewMailContactImport', req);
+}
+
 // ReadArtifact returns UTF-8 text through a live source-session reference.
 // kind: query
 export function readArtifact(reference: string): Promise<string> {
@@ -517,6 +643,12 @@ export function reloadMCPServers(): Promise<boolean> {
   return call<boolean>('ReloadMCPServers');
 }
 
+// RemoveMailAccount 删除账号与密文。
+// kind: idempotent-set
+export function removeMailAccount(req: RemoveMailAccountRequest): Promise<MailSettings> {
+  return call<MailSettings>('RemoveMailAccount', req);
+}
+
 // RemoveRuntime 删除已安装的运行时包。
 // kind: trigger
 export function removeRuntime(id: string): Promise<void> {
@@ -529,10 +661,22 @@ export function renderOfficePDF(reference: string): Promise<string> {
   return call<string>('RenderOfficePDF', reference);
 }
 
+// RequestAppExit asks the native host to quit after confirmation.
+// kind: trigger
+export function requestAppExit(): Promise<void> {
+  return call<void>('RequestAppExit');
+}
+
 // Reset clears the in-memory working history (the on-disk log is untouched).
 // kind: trigger
 export function reset(sessionID: string): Promise<void> {
   return call<void>('Reset', sessionID);
+}
+
+// ResetLocalUsageStore archives the unreadable database and opens a fresh one.
+// kind: trigger
+export function resetLocalUsageStore(): Promise<void> {
+  return call<void>('ResetLocalUsageStore');
 }
 
 // ResolveArtifactPath returns the authorized source path for the UI copy action.
@@ -613,6 +757,24 @@ export function saveMCPServer(in_: MCPServerInput): Promise<void> {
   return call<void>('SaveMCPServer', in_);
 }
 
+// SaveMailAccount 仅在同配置连接测试通过且保护成功时原子写入。
+// kind: idempotent-set
+export function saveMailAccount(req: SaveMailAccountRequest): Promise<MailSettings> {
+  return call<MailSettings>('SaveMailAccount', req);
+}
+
+// SaveMailContact 新建或 CAS 更新联系人。
+// kind: idempotent-set
+export function saveMailContact(req: SaveMailContactRequest): Promise<MailContactView> {
+  return call<MailContactView>('SaveMailContact', req);
+}
+
+// SaveMailDraft 以 expectedRevision 做 CAS 保存用户编辑；不发信。
+// kind: idempotent-set
+export function saveMailDraft(req: SaveMailDraftRequest): Promise<MailDraftView> {
+  return call<MailDraftView>('SaveMailDraft', req);
+}
+
 // SaveModelContextSettings only persists a preference; it never interrupts a turn.
 // kind: idempotent-set
 export function saveModelContextSettings(req: SaveModelContextSettingsRequest): Promise<ModelContextView> {
@@ -659,6 +821,12 @@ export function saveVisionSettings(req: SaveVisionSettingsRequest): Promise<Visi
 // kind: query
 export function secretStorageStatus(): Promise<SecretStorage> {
   return call<SecretStorage>('SecretStorageStatus');
+}
+
+// SendMailTestToSelf 向已保存账号自身发送固定测试信；不接受外部收件人。
+// kind: trigger
+export function sendMailTestToSelf(req: SendMailTestToSelfRequest): Promise<MailTestSendResult> {
+  return call<MailTestSendResult>('SendMailTestToSelf', req);
 }
 
 // SendMessage runs one user turn asynchronously.
@@ -797,6 +965,12 @@ export function submitQuestion(req: SubmitQuestionRequest): Promise<QuestionRece
 // kind: trigger
 export function switchModel(sessionID: string, kind: string, name: string): Promise<SessionInfo> {
   return call<SessionInfo>('SwitchModel', sessionID, kind, name);
+}
+
+// TestMailConnection 用当前表单探测 SMTP：连接/TLS/认证后退出，不发信、不落盘。
+// kind: trigger
+export function testMailConnection(req: TestMailConnectionRequest): Promise<MailConnectionTestResult> {
+  return call<MailConnectionTestResult>('TestMailConnection', req);
 }
 
 // UpdateStatus returns the current update snapshot without network access.

@@ -150,6 +150,9 @@ export {
   focusSession,
   listSessionFiles, openArtifact, releaseArtifact, listDirectoryAccess, grantDirectoryAccess, revokeDirectoryAccess,
   closeSession,
+  closeMainWindow,
+  requestAppExit,
+  getWindowCapabilities,
   openExternal,
   passportCancelLogin,
   passportLogin,
@@ -355,3 +358,29 @@ function base64(bytes: Uint8Array): string {
   }
   return btoa(binary)
 }
+
+// ---- 用量统计（USAGE-001）：只读查询，类型与命令都来自生成协议 ------------------
+export type {
+  UsageQuery, UsageEffectiveRange, ResolvedUsageQuery, UsageRequestsQuery, UsageDimensionsQuery,
+  UsageQuality, UsageTotals, UsageBucket, UsageCapabilities, UsageCoverageGap, UsageOverview,
+  UsageRowQuality, UsageRequestRow, UsageRequestsPage, UsageDimensionRow, UsageDimensionsPage,
+} from './protocol/types'
+export { getUsageOverview, getUsageRequests, getUsageDimensions, getLocalUsageTenants, resetLocalUsageStore } from './protocol/commands'
+
+// ---- 邮箱（MAIL）：命令与类型都来自生成协议，不含附件字段 ------------------
+export type {
+  MailSettings, MailAccountView, MailConnectionTestResult, MailTestSendResult,
+  MailAddressView, MailContactView, MailDraftView, MailOutboxEntryView,
+  MailSendPreview, PrepareMailSendResult, ConfirmMailSendResult,
+  SaveMailDraftRequest, MailContactImportPreview,
+} from './protocol/types'
+export { MailVersions, MailOnboardingStatuses } from './protocol/types'
+export type { MailVersion, MailOnboardingStatus } from './protocol/types'
+export {
+  getMailSettings, saveMailAccount, disableMailAccount, removeMailAccount,
+  confirmMailTestReceipt, testMailConnection, sendMailTestToSelf, openMailOfficialURL,
+  listMailContacts, saveMailContact, deleteMailContact,
+  previewMailContactImport, commitMailContactImport,
+  listMailDrafts, getMailDraft, createMailDraft, saveMailDraft, deleteMailDraft,
+  prepareMailSend, confirmMailSend, listMailOutbox,
+} from './protocol/commands'

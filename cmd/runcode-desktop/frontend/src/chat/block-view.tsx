@@ -7,8 +7,9 @@
 // 重试各自手写了一遍同样的分割线，四种形状表达同一件事。
 import { GhostBtn } from '@/ui/ghost-btn'
 import { Icon } from '@/ui/icons'
-import { Markdown } from '@/ui/markdown'
 import { SystemNote } from '@/ui/feedback'
+import { AssistantMarkdown } from './assistant-markdown'
+import type { CodePreviewTarget } from '@/preview/code-preview'
 import { WarnTriangle } from '@/ui/glyphs'
 import { fmtDuration, fmtTokens } from '@/core/format'
 import { useStickToBottom } from '@/hooks/use-stick-to-bottom'
@@ -20,7 +21,7 @@ import { AgentTaskCard } from './agent-task'
 import { ExecutionCard } from './execution-card'
 import { RecordingCard } from './recorder-card'
 
-export function BlockView({ block, onOpenFile, resolveFile, onGenerateMinutes, onRetryQuestion, onEditQuestion, questionActionsDisabled }: {
+export function BlockView({ block, onOpenFile, resolveFile, onGenerateMinutes, onRetryQuestion, onEditQuestion, questionActionsDisabled, sessionId, onOpenCodePreview, onOpenMailDraft, onOpenMailSettings }: {
   block: Block
   onRetryQuestion?: (id: string) => void
   onEditQuestion?: (id: string) => void
@@ -28,6 +29,10 @@ export function BlockView({ block, onOpenFile, resolveFile, onGenerateMinutes, o
   onOpenFile?: (relPath: string) => void
   resolveFile?: (token: string) => string | null
   onGenerateMinutes?: (mark: RecordingMark) => void
+  sessionId?: string
+  onOpenCodePreview?: (target: CodePreviewTarget) => void
+  onOpenMailDraft?: (draftId: string) => void
+  onOpenMailSettings?: () => void
 }) {
   // While an assistant answer streams, keep it in a fixed-height window pinned to
   // the newest text (consistent with the tool/agent cards); release to full height
@@ -70,9 +75,10 @@ export function BlockView({ block, onOpenFile, resolveFile, onGenerateMinutes, o
       // carries the live caret, so the (empty) answer area is suppressed until text
       // starts, avoiding a stray second caret.
       const thinkingActive = block.streaming && hasThinking && !hasText
+      const hasMailNote = !block.streaming && (!!block.mailSetupRequired || !!block.mailDraftId)
       // A turn may produce an assistant message with no text (tool-only) or just
-      // whitespace; don't render an empty bubble — unless there's reasoning to show.
-      if (!block.streaming && !hasText && !hasThinking) return null
+      // whitespace; don't render an empty bubble — unless there's reasoning or a mail note.
+      if (!block.streaming && !hasText && !hasThinking && !hasMailNote) return null
       return (
         <BotRow>
           <div className="flex flex-col gap-2">
@@ -83,8 +89,45 @@ export function BlockView({ block, onOpenFile, resolveFile, onGenerateMinutes, o
                 onScroll={block.streaming ? aScroll.onScroll : undefined}
                 className={`text-[15px] text-ink2 leading-[1.75] break-words${block.streaming ? ' max-h-[58vh] overflow-y-auto pr-1' : ''}`}
               >
-                <Markdown onOpenFile={onOpenFile} resolveFile={resolveFile}>{block.text}</Markdown>
+                <AssistantMarkdown
+                  messageId={block.id}
+                  streaming={block.streaming}
+                  sessionId={sessionId}
+                  onOpenFile={onOpenFile}
+                  resolveFile={resolveFile}
+                  onOpenCodePreview={onOpenCodePreview}
+                >
+                  {block.text}
+                </AssistantMarkdown>
                 {block.streaming && <span className="caret">▍</span>}
+              </div>
+            )}
+            {!block.streaming && block.mailSetupRequired && (
+              <div className="text-[12px] text-amberink leading-snug flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>尚未接入邮箱：请先填写邮箱地址与密码后再确认发送。</span>
+                {onOpenMailSettings ? (
+                  <button type="button" onClick={onOpenMailSettings} className="text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 text-[12px]">
+                    前往邮箱设置
+                  </button>
+                ) : (
+                  <span className="text-faint">在「设置 → 邮箱」中接入</span>
+                )}
+              </div>
+            )}
+            {!block.streaming && block.mailDraftId && (
+              <div className="text-[12px] text-muted leading-snug flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="mail-draft-reply-link">
+                <span>可在「邮箱与通信录」中编辑并确认发送。</span>
+                {onOpenMailDraft ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenMailDraft(block.mailDraftId!)}
+                    className="text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 text-[12px]"
+                  >
+                    查看草稿
+                  </button>
+                ) : (
+                  <span className="text-faint">打开「更多 → 邮箱与通信录」查看草稿</span>
+                )}
               </div>
             )}
           </div>

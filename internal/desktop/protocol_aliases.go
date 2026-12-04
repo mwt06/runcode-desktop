@@ -146,4 +146,42 @@ type (
 
 	// Context audit (测试版专属).
 	ContextAuditInfo = protocol.ContextAuditInfo
+
+	// 宿主窗口能力。
+	WindowCapabilitiesView = protocol.WindowCapabilitiesView
+
+	// 邮箱。只追加本域别名，不覆盖文件里已有的别名。
+	MailSettings                    = protocol.MailSettings
+	MailAccountView                 = protocol.MailAccountView
+	SaveMailAccountRequest          = protocol.SaveMailAccountRequest
+	DisableMailAccountRequest       = protocol.DisableMailAccountRequest
+	RemoveMailAccountRequest        = protocol.RemoveMailAccountRequest
+	TestMailConnectionRequest       = protocol.TestMailConnectionRequest
+	MailConnectionTestResult        = protocol.MailConnectionTestResult
+	SendMailTestToSelfRequest       = protocol.SendMailTestToSelfRequest
+	MailTestSendResult              = protocol.MailTestSendResult
+	ConfirmMailTestReceiptRequest   = protocol.ConfirmMailTestReceiptRequest
+	OpenMailOfficialURLRequest      = protocol.OpenMailOfficialURLRequest
+	MailAddressView                 = protocol.MailAddressView
+	MailContactView                 = protocol.MailContactView
+	MailDraftView                   = protocol.MailDraftView
+	ListMailContactsRequest         = protocol.ListMailContactsRequest
+	SaveMailContactRequest          = protocol.SaveMailContactRequest
+	DeleteMailContactRequest        = protocol.DeleteMailContactRequest
+	MailContactImportRow            = protocol.MailContactImportRow
+	PreviewMailContactImportRequest = protocol.PreviewMailContactImportRequest
+	MailContactImportPreview        = protocol.MailContactImportPreview
+	CommitMailContactImportRequest  = protocol.CommitMailContactImportRequest
+	ListMailDraftsRequest           = protocol.ListMailDraftsRequest
+	GetMailDraftRequest             = protocol.GetMailDraftRequest
+	DeleteMailDraftRequest          = protocol.DeleteMailDraftRequest
+	SaveMailDraftRequest            = protocol.SaveMailDraftRequest
+	CreateMailDraftRequest          = protocol.CreateMailDraftRequest
+	PrepareMailSendRequest          = protocol.PrepareMailSendRequest
+	PrepareMailSendResult           = protocol.PrepareMailSendResult
+	MailSendPreview                 = protocol.MailSendPreview
+	ConfirmMailSendRequest          = protocol.ConfirmMailSendRequest
+	ConfirmMailSendResult           = protocol.ConfirmMailSendResult
+	ListMailOutboxRequest           = protocol.ListMailOutboxRequest
+	MailOutboxEntryView             = protocol.MailOutboxEntryView
 )
