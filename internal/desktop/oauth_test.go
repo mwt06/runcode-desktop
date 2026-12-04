@@ -47,8 +47,10 @@ func TestGenStateCarriesPort(t *testing.T) {
 }
 
 func TestBuildAuthorizeURL(t *testing.T) {
+	// 助手只透传 caller 给的 redirect_uri；生产登录走已登记中转，不把 API 回环端口塞进来。
+	const redirect = "https://bridge-aibase.ouc-online.com.cn/oauth/callback"
 	u := buildAuthorizeURL("https://passport.example", "runcode-desktop",
-		"http://localhost:8199/oauth/callback", "openid profile offline_access passportapi",
+		redirect, "openid profile offline_access passportapi",
 		"n.51000", "CHALLENGE", "OneOuchnPassport")
 	parsed, err := url.Parse(u)
 	if err != nil {
@@ -60,7 +62,7 @@ func TestBuildAuthorizeURL(t *testing.T) {
 	q := parsed.Query()
 	for k, want := range map[string]string{
 		"client_id":             "runcode-desktop",
-		"redirect_uri":          "http://localhost:8199/oauth/callback",
+		"redirect_uri":          redirect,
 		"response_type":         "code",
 		"scope":                 "openid profile offline_access passportapi",
 		"state":                 "n.51000",
@@ -76,7 +78,7 @@ func TestBuildAuthorizeURL(t *testing.T) {
 
 func TestBuildAuthorizeURLNoSchemeOmitsParam(t *testing.T) {
 	u := buildAuthorizeURL("https://passport.example", "runcode-desktop",
-		"http://localhost:8199/oauth/callback", "openid", "n.5", "C", "")
+		"https://bridge-aibase.ouc-online.com.cn/oauth/callback", "openid", "n.5", "C", "")
 	parsed, _ := url.Parse(u)
 	if _, ok := parsed.Query()["scheme"]; ok {
 		t.Fatal("empty scheme must not add a scheme param (base passport)")
@@ -93,8 +95,9 @@ func TestExchangeCode(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	const redirect = "https://bridge-aibase.ouc-online.com.cn/oauth/callback"
 	ts, err := exchangeCode(context.Background(), srv.Client(), srv.URL, "runcode-desktop",
-		"CODE", "VERIFIER", "http://localhost:8199/oauth/callback")
+		"CODE", "VERIFIER", redirect)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +112,7 @@ func TestExchangeCode(t *testing.T) {
 		"code":          "CODE",
 		"code_verifier": "VERIFIER",
 		"client_id":     "runcode-desktop",
-		"redirect_uri":  "http://localhost:8199/oauth/callback",
+		"redirect_uri":  redirect,
 	} {
 		if form.Get(k) != want {
 			t.Fatalf("form %s = %q, want %q", k, form.Get(k), want)

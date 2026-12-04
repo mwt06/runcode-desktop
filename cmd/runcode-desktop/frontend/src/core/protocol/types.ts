@@ -21,6 +21,7 @@ export const Events = {
   PassportChanged: 'passport:changed',
   PermissionRequest: 'permission:request',
   PlanUpdated: 'plan:updated',
+  PreviewLifecycle: 'preview:lifecycle',
   RecorderLevel: 'recorder:level',
   RecorderState: 'recorder:state',
   RecorderTranscript: 'recorder:transcript',
@@ -73,6 +74,7 @@ export const ErrCodes = {
   NoSession: 'no_session',
   NotFound: 'not_found',
   NotLoggedIn: 'not_logged_in',
+  SettingsApplyFailed: 'settings_apply_failed',
   Unavailable: 'unavailable',
 } as const;
 
@@ -610,6 +612,13 @@ export interface PlatformImageCapability {
   supportsImages: boolean;
 }
 
+// Mirrors protocol.PreviewLifecycle. PreviewLifecycle 让桌面文件预览缓存与会话实例重建对齐。 Phase 为 invalidating／ready／closed。ready 携带新的 host generation； invalidating／closed 可将 Generation 留空。不覆盖聊天内静态 HTML 预览预算。
+export interface PreviewLifecycle {
+  sessionId: string;
+  phase: string;
+  generation?: string;
+}
+
 // Mirrors protocol.ProjectContextInfo. ProjectContextInfo is the workspace's project-instructions file (RUNCODE.md or AGENT.md), for viewing and editing.
 export interface ProjectContextInfo {
   path: string;
@@ -850,6 +859,7 @@ export interface SaveModelContextSettingsRequest {
 
 // Mirrors protocol.SaveSettingsRequest. SaveSettingsRequest 只包含设置页拥有的字段，连接与租户由专用命令管理。
 export interface SaveSettingsRequest {
+  sessionId?: string;
   permissionMode: string;
   harmJudgeModel: string;
   harmJudgeVotes: number;

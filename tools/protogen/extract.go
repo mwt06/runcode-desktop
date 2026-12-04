@@ -47,6 +47,7 @@ import (
 // missing,表行多了(常量已删)报 stale。表本身不是真理,与源码对上的表才是。
 var eventPayloads = map[string]string{
 	"EventDirectoryAccessChanged": "DirectoryAccessChanged",
+	"EventPreviewLifecycle":       "PreviewLifecycle",
 	"EventAssistantDelta":         "AssistantDelta",
 	"EventAssistantThinking":      "AssistantDelta",
 	"EventContextUsage":           "ContextUsage",
@@ -84,6 +85,7 @@ var eventPayloads = map[string]string{
 // 里删掉**,否则 extractCommands 的交叉核对会把它判成 orphaned(登记了却没有对应方法)。
 // 这个连带关系是故意的:排除一个命令是件需要两处都点头的事。
 var excludedMethods = map[string]bool{
+	"PrepareExit": true, // native exit cleanup; time.Duration is not a wire parameter
 	"SetCapturer": true, // installs the system audio capturer; called by the Wails shell, never the frontend
 	"SetDialoger": true, // installs the native file-dialog provider; called by the Wails shell, never the frontend
 	"SetQuitter":  true, // installs the app-quit provider (版本更新装完要退出); called by the Wails shell, never the frontend

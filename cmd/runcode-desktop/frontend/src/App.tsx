@@ -43,6 +43,7 @@ import { PermissionsPage } from '@/pages/permissions'
 import { MemoryPage } from '@/pages/memory'
 import { SettingsPage } from '@/pages/settings'
 import { StartForm } from '@/pages/start'
+import { InlinePreviewBudgetProvider } from '@/chat/inline-preview-budget'
 
 export type View = 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory'
 
@@ -214,6 +215,7 @@ export default function App() {
   }))
 
   return (
+    <InlinePreviewBudgetProvider>
     <div className="flex flex-col h-screen">
       <TitleBar />
       <div className="flex flex-1 min-h-0">
@@ -343,6 +345,8 @@ export default function App() {
                 onScroll={conversation.onChatScroll}
                 onAnswer={(text) => void conversation.send(text)}
                 onOpenFile={preview.openFile}
+                onOpenCodePreview={preview.openCodePreview}
+                sessionId={session.info?.sessionId}
                 onReviewEdit={preview.openDiff}
                 onUndoEdit={(id) => void conversation.undo(id)}
                 resolveFile={workspace.resolve}
@@ -421,5 +425,6 @@ export default function App() {
         />
       )}
     </div>
+    </InlinePreviewBudgetProvider>
   )
 }

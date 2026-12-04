@@ -11,6 +11,7 @@ func TestPassportConfigDefaultsAndEnvOverride(t *testing.T) {
 	t.Setenv("RUNCODE_PASSPORT_AUTHORITY", "")
 	t.Setenv("RUNCODE_PASSPORT_CLIENT_ID", "")
 	t.Setenv("RUNCODE_BRIDGE_BASE_URL", "")
+	t.Setenv("RUNCODE_PASSPORT_REDIRECT_URI", "")
 	cfg := passportConfig()
 	if cfg.Authority != "https://passport-ai.ouchn.edu.cn" {
 		t.Fatalf("authority = %q", cfg.Authority)
@@ -29,6 +30,32 @@ func TestPassportConfigDefaultsAndEnvOverride(t *testing.T) {
 	cfg = passportConfig()
 	if cfg.BridgeBaseURL != "https://bridge.example" || cfg.RedirectURI != "https://bridge.example/oauth/callback" {
 		t.Fatalf("override: %+v", cfg)
+	}
+
+	// 本机 Bridge 只改 API；redirect_uri 仍须是已登记的正式中转，不能把临时端口送给通行证。
+	for _, loopback := range []string{
+		"http://localhost:8199",
+		"http://127.0.0.1:8199",
+		"http://[::1]:8199",
+	} {
+		t.Setenv("RUNCODE_BRIDGE_BASE_URL", loopback)
+		t.Setenv("RUNCODE_PASSPORT_REDIRECT_URI", "")
+		cfg = passportConfig()
+		if cfg.BridgeBaseURL != loopback {
+			t.Fatalf("loopback bridge = %q, want %q", cfg.BridgeBaseURL, loopback)
+		}
+		if cfg.RedirectURI != "https://bridge-aibase.ouc-online.com.cn/oauth/callback" {
+			t.Fatalf("loopback redirect for %s = %q, want production callback", loopback, cfg.RedirectURI)
+		}
+	}
+	t.Setenv("RUNCODE_BRIDGE_BASE_URL", "http://localhost:8199")
+	t.Setenv("RUNCODE_PASSPORT_REDIRECT_URI", "https://bridge.example/oauth/callback")
+	cfg = passportConfig()
+	if cfg.BridgeBaseURL != "http://localhost:8199" {
+		t.Fatalf("explicit override must keep local API base: %q", cfg.BridgeBaseURL)
+	}
+	if cfg.RedirectURI != "https://bridge.example/oauth/callback" {
+		t.Fatalf("explicit redirect = %q", cfg.RedirectURI)
 	}
 }
 
