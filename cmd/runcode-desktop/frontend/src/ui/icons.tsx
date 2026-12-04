@@ -482,6 +482,14 @@ export function Icon({ name, size = 18, className }: Props) {
           <path d="M12 12h9m0 0-3.2-3.2M21 12l-3.2 3.2" />
         </svg>
       )
+    // 用量统计：基线上三根高低不一的柱。
+    case 'chart':
+      return (
+        <svg {...common} {...stroke}>
+          <path d="M4 20h16" />
+          <path d="M7 16v-5M12 16V6M17 16v-8" />
+        </svg>
+      )
     default:
       return null
   }

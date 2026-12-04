@@ -42,9 +42,10 @@ import { MarketPage } from '@/pages/market'
 import { PermissionsPage } from '@/pages/permissions'
 import { MemoryPage } from '@/pages/memory'
 import { SettingsPage } from '@/pages/settings'
+import { UsagePage } from '@/pages/usage'
 import { StartForm } from '@/pages/start'
 
-export type View = 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory'
+export type View = 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory' | 'usage'
 
 export default function App() {
   const [view, setView] = useState<View>('chat')
@@ -320,6 +321,8 @@ export default function App() {
             <PermissionsPage sessionID={focusedId} directoryAccess={directoryAccess} mode={session.info?.permissionMode} onPickMode={session.pickMode} />
           ) : view === 'memory' ? (
             <MemoryPage />
+          ) : view === 'usage' ? (
+            <UsagePage passport={passport} onOpenSettings={() => setView('settings')} />
           ) : (
             <>
               <ArtifactActionsContext.Provider value={preview.actions}><ChatPane
@@ -343,6 +346,8 @@ export default function App() {
                 onScroll={conversation.onChatScroll}
                 onAnswer={(text) => void conversation.send(text)}
                 onOpenFile={preview.openFile}
+                onOpenCodePreview={preview.openCodePreview}
+                sessionId={session.info?.sessionId}
                 onReviewEdit={preview.openDiff}
                 onUndoEdit={(id) => void conversation.undo(id)}
                 resolveFile={workspace.resolve}

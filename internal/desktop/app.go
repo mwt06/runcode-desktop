@@ -17,6 +17,7 @@ import (
 	"github.com/wt68/runcode/internal/browsertool"
 	"github.com/wt68/runcode/internal/codexauth"
 	"github.com/wt68/runcode/internal/codexproxy"
+	"github.com/wt68/runcode/internal/localusage"
 	"github.com/wt68/runcode/internal/officetool"
 	"github.com/wt68/runcode/internal/plantool"
 	"github.com/wt68/runcode/internal/previewtool"
@@ -25,6 +26,7 @@ import (
 	engine "gitlab.ouc-online.com.cn/aibase/agentloop"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/host"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/imageinput"
+	"gitlab.ouc-online.com.cn/aibase/agentloop/llm"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/permissions"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/protocol"
 )
@@ -258,6 +260,11 @@ type App struct {
 	// oaBindings 缓存"当前账号在 Passport 里绑没绑 OA"（见 oa.go）。与上一行同一套
 	// 理由：会话创建不能每次都去问一趟。键同样是租户 id。
 	oaBindings map[string]oaBindingEntry
+	// usageStore 是本机平台用量 SQLite（见 usage_capture.go／internal/localusage）。
+	// Startup 打开；会话全部关闭成功后才关闭。nil 表示未启用或打开失败。
+	usageMu      sync.RWMutex
+	usageStore   *localusage.Store
+	usageInitErr error
 }
 
 // New returns an App that emits events to sink. Session events are enveloped
@@ -376,6 +383,10 @@ func (a *App) Startup() {
 		if _, err := a.audit.enable(); err != nil {
 			debugLog("context audit restore: %v", err)
 		}
+	}
+	// 本机平台用量：独立 SQLite；失败只记日志，不阻断启动。
+	if err := a.initLocalUsage(); err != nil {
+		debugLog("local usage init: %v", err)
 	}
 }
 
@@ -813,7 +824,7 @@ func (a *App) configureSession(sctx host.SessionContext, cfg *engine.Config, opt
 
 	// 联网搜索：登录了通行证就换成平台自己的搜索(经 Bridge 走 AI.Core)，否则保留
 	// 引擎内置的那条。同样是"替换"而非"新增"——理由见 websearch.go。
-	if ws := passportWebSearch(cfg); ws != nil {
+	if ws := passportWebSearchFor(a, cfg); ws != nil {
 		opts.WebSearchTool = ws
 	}
 
@@ -827,10 +838,20 @@ func (a *App) configureSession(sctx host.SessionContext, cfg *engine.Config, opt
 		opts.ExtraTools = append(opts.ExtraTools, oa...)
 	}
 
-	// 上下文审核观测器只在测试版接线;正式版连回调都不装,功能整体不存在。
-	// 回调内部查原子开关,所以运行中切换立即对当前会话生效,无需重建。
+	// LLMRequestObserver 同时服务本地用量 purpose 归属和测试版上下文审核。
+	// 用量追踪器在生产路径也必须存在，否则 provider 只能看到请求而看不到 purpose。
+	purposes := currentPlatformPurposeTracker()
+	var auditObserver func(purpose, turnID string, req llm.Request)
 	if IsTestBuild() {
-		opts.LLMRequestObserver = a.audit.observer(sctx.ID)
+		auditObserver = a.audit.observer(sctx.ID)
+	}
+	if purposes != nil || auditObserver != nil {
+		opts.LLMRequestObserver = func(purpose, turnID string, req llm.Request) {
+			purposes.Observe(purpose, req)
+			if auditObserver != nil {
+				auditObserver(purpose, turnID, req)
+			}
+		}
 	}
 
 	a.configureImages(sctx, *cfg, opts)
@@ -1090,6 +1111,7 @@ func (a *App) buildSessionResolvedHeld(ctx context.Context, cfg engine.Config, p
 
 	// Restart the workspace preview server for this session (non-fatal on error).
 	a.startPreview(cfg.CWD)
+	a.emitPreviewLifecycle(entry, "ready", a.previewGenerationOf(id))
 	return a.sessionInfo(st), nil
 }
 
@@ -1129,12 +1151,17 @@ func (a *App) closeEntryHeld(ctx context.Context, e *sessionEntry, drop bool) er
 	if !e.closed {
 		id = e.id
 	}
+	emit := e.emit
 	a.mu.Unlock()
 	if id != "" {
 		if err := a.mgr.Close(ctx, id); err != nil {
+			// 会话还开着。invalidating/closed 会把预览标成 blocked，而只有 ready
+			// 能解开；关闭失败不能发这两条，否则这条仍在用的会话无法再预览。
 			return fmt.Errorf("关闭会话失败，可重试: %w", err)
 		}
 	}
+	// 引擎已关掉之后才通知前端丢掉过期的文件预览句柄。内联 HTML 缓存不在这条生命周期上。
+	emitPreviewLifecycleTo(emit, e.id, "invalidating", "")
 	a.mu.Lock()
 	e.closed = true
 	e.turnActive = false
@@ -1157,6 +1184,7 @@ func (a *App) closeEntryHeld(ctx context.Context, e *sessionEntry, drop bool) er
 	a.mu.Unlock()
 	a.dropArtifacts(e.id)
 	a.stopPreview(previewWorkspaceOf(e))
+	emitPreviewLifecycleTo(emit, e.id, "closed", "")
 	return nil
 }
 
