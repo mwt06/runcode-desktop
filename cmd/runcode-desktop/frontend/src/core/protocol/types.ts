@@ -13,6 +13,10 @@ export const Events = {
   AskpassRequest: 'askpass:request',
   AssistantDelta: 'assistant:delta',
   AssistantThinking: 'assistant:thinking',
+  AutomationContextChanged: 'automation:context_changed',
+  AutomationRunChanged: 'automation:run_changed',
+  AutomationServiceChanged: 'automation:service_changed',
+  AutomationTaskChanged: 'automation:task_changed',
   ContextCompaction: 'context:compaction',
   ContextUsage: 'context:usage',
   DirectoryAccessChanged: 'directory:changed',
@@ -21,6 +25,7 @@ export const Events = {
   PassportChanged: 'passport:changed',
   PermissionRequest: 'permission:request',
   PlanUpdated: 'plan:updated',
+  PreviewLifecycle: 'preview:lifecycle',
   RecorderLevel: 'recorder:level',
   RecorderState: 'recorder:state',
   RecorderTranscript: 'recorder:transcript',
@@ -67,13 +72,28 @@ export type Decision = (typeof Decisions)[keyof typeof Decisions] | (string & {}
 
 // Mirrors the protocol.ErrCode* constants. Error codes carried by protocol.Error; clients switch on code.
 export const ErrCodes = {
+  AutomationBindingInvalid: 'automation_binding_invalid',
+  AutomationConflict: 'automation_conflict',
+  AutomationContextChanged: 'automation_context_changed',
+  AutomationTaskActive: 'automation_task_active',
+  AutomationUnavailable: 'automation_unavailable',
   Busy: 'busy',
   Internal: 'internal',
   InvalidArgument: 'invalid_argument',
   NoSession: 'no_session',
   NotFound: 'not_found',
   NotLoggedIn: 'not_logged_in',
+  SettingsApplyFailed: 'settings_apply_failed',
   Unavailable: 'unavailable',
+  UsageForbidden: 'usage_forbidden',
+  UsageIdentityChanged: 'usage_identity_changed',
+  UsageInvalidCursor: 'usage_invalid_cursor',
+  UsageInvalidRange: 'usage_invalid_range',
+  UsageInvalidResponse: 'usage_invalid_response',
+  UsageStorage: 'usage_storage',
+  UsageTimeout: 'usage_timeout',
+  UsageUnavailable: 'usage_unavailable',
+  UsageUnsupported: 'usage_unsupported',
 } as const;
 
 // ErrCode keeps unknown codes assignable so a newer host degrades gracefully.
@@ -238,6 +258,188 @@ export interface AssistantDelta {
   text: string;
 }
 
+// Mirrors protocol.AutomationBindingSummary. AutomationBindingSummary is the desensitized frozen connection.
+export interface AutomationBindingSummary {
+  modelKind: string;
+  modelName: string;
+  bridge?: string;
+  tenantId?: string;
+  permissionMode?: string;
+  bindingVersion: number;
+}
+
+// Mirrors protocol.AutomationContext. AutomationContext is the opaque view id plus the process identity epoch.
+export interface AutomationContext {
+  viewId: string;
+  epoch: number;
+}
+
+// Mirrors protocol.AutomationContextChanged. AutomationContextChanged is the payload of automation:context_changed.
+export interface AutomationContextChanged {
+  context: AutomationContext;
+}
+
+// Mirrors protocol.AutomationConversationResult. AutomationConversationResult is a read-only history fetch.
+export interface AutomationConversationResult {
+  context: AutomationContext;
+  workspace: string;
+  sessionId: string;
+  blocks: ResumedBlock[] | null;
+  historyPending: boolean;
+}
+
+// Mirrors protocol.AutomationDefaults. AutomationDefaults is the context bootstrap.
+export interface AutomationDefaults {
+  context: AutomationContext;
+  available: boolean;
+  unavailableReason?: string;
+  currentWorkspace: string;
+  recentWorkspaces: string[] | null;
+  model: AutomationModelSummary;
+  permissionMode?: string;
+  backgroundSupported: boolean;
+  bindingVersion: number;
+}
+
+// Mirrors protocol.AutomationEventSource. AutomationEventSource marks a host envelope that belongs to a leased run.
+export interface AutomationEventSource {
+  context: AutomationContext;
+  runId: string;
+  leaseGeneration: number;
+}
+
+// Mirrors protocol.AutomationModelSummary. AutomationModelSummary is the model the create form is bound to.
+export interface AutomationModelSummary {
+  kind?: string;
+  name?: string;
+  permissionMode?: string;
+  bridge?: string;
+  tenantId?: string;
+}
+
+// Mirrors protocol.AutomationOrigin. AutomationOrigin is the optional clock source on a chat session DTO.
+export interface AutomationOrigin {
+  taskId: string;
+  taskName: string;
+}
+
+// Mirrors protocol.AutomationRun. AutomationRun is one occurrence.
+export interface AutomationRun {
+  id: string;
+  taskId: string;
+  taskRevision: number;
+  runRevision: number;
+  status: string;
+  reason?: string;
+  sessionId?: string;
+  questionId?: string;
+  scheduledAtUTC: string;
+  startedAtUTC?: string;
+  finishedAtUTC?: string;
+  summary?: string;
+  missedCount?: number;
+  trigger?: string;
+  name?: string;
+  prompt?: string;
+  workspace?: string;
+  executionMode?: string;
+  schedule: AutomationSchedule;
+}
+
+// Mirrors protocol.AutomationRunChanged. AutomationRunChanged is the payload of automation:run_changed.
+export interface AutomationRunChanged {
+  context: AutomationContext;
+  run: AutomationRun;
+}
+
+// Mirrors protocol.AutomationRunPage. AutomationRunPage is one run page.
+export interface AutomationRunPage {
+  context: AutomationContext;
+  items: AutomationRun[] | null;
+  nextCursor?: string;
+}
+
+// Mirrors protocol.AutomationRunResult. AutomationRunResult is one manual run plus the context it was accepted under.
+export interface AutomationRunResult {
+  context: AutomationContext;
+  run: AutomationRun;
+}
+
+// Mirrors protocol.AutomationSchedule. AutomationSchedule is the user-facing time rule.
+export interface AutomationSchedule {
+  mode: string;
+  timeZone: string;
+  startDate: string;
+  timeOfDay: string;
+  weekdays?: number[] | null;
+  monthDay?: number;
+  interval?: number;
+}
+
+// Mirrors protocol.AutomationServiceChanged. AutomationServiceChanged is the payload of automation:service_changed.
+export interface AutomationServiceChanged {
+  context: AutomationContext;
+  available: boolean;
+  backgroundSupported: boolean;
+  reason?: string;
+}
+
+// Mirrors protocol.AutomationSessionResult. AutomationSessionResult focuses a linked session.
+export interface AutomationSessionResult {
+  context: AutomationContext;
+  session: ResumedSession;
+  historyPending: boolean;
+}
+
+// Mirrors protocol.AutomationTask. AutomationTask is the desensitized task snapshot.
+export interface AutomationTask {
+  id: string;
+  revision: number;
+  name: string;
+  prompt: string;
+  workspace: string;
+  executionMode: string;
+  schedule: AutomationSchedule;
+  state: string;
+  nextRunAtUTC?: string;
+  blockedReason?: string;
+  lastRun?: AutomationRun;
+  activeRunId?: string;
+  lastLinkedRunId?: string;
+  linkedSessionTitle?: string;
+  deletedAtUtc?: string;
+  binding: AutomationBindingSummary;
+}
+
+// Mirrors protocol.AutomationTaskChanged. AutomationTaskChanged is the payload of automation:task_changed.
+export interface AutomationTaskChanged {
+  context: AutomationContext;
+  task: AutomationTask;
+}
+
+// Mirrors protocol.AutomationTaskDraft. AutomationTaskDraft is the editable create/update body.
+export interface AutomationTaskDraft {
+  name: string;
+  prompt: string;
+  workspace: string;
+  executionMode: string;
+  schedule: AutomationSchedule;
+}
+
+// Mirrors protocol.AutomationTaskPage. AutomationTaskPage is one page.
+export interface AutomationTaskPage {
+  context: AutomationContext;
+  items: AutomationTask[] | null;
+  nextCursor?: string;
+}
+
+// Mirrors protocol.AutomationTaskResult. AutomationTaskResult is one task plus the context it was read under.
+export interface AutomationTaskResult {
+  context: AutomationContext;
+  task: AutomationTask;
+  warning?: string;
+}
+
 // Mirrors protocol.CodexDeviceCode. CodexDeviceCode 是发起登录后要展示给用户的东西：把 UserCode 显示出来，让他在 VerificationURL 那个页面里输入。ExpiresAt 之后这串码作废，要重新发起。
 export interface CodexDeviceCode {
   userCode: string;
@@ -292,6 +494,15 @@ export interface ContextUsage {
   iteration: number;
 }
 
+// Mirrors protocol.CreateAutomationTaskRequest. CreateAutomationTaskRequest creates one task.
+export interface CreateAutomationTaskRequest {
+  context: AutomationContext;
+  clientRequestId: string;
+  expectedBindingVersion: number;
+  draft: AutomationTaskDraft;
+  ownerScope?: string;
+}
+
 // Mirrors protocol.CustomModel. CustomModel 是用户自定义的直连模型接入点，与通行证平台模型并列显示在模型 选择器里。Provider 通常是引擎 provider registry 的名称（openai/ openai-responses/anthropic），由 llm.IsRegistered 校验而非本仓库的名单；旧配置 没有该字段时由桌面端按 openai 兼容处理。 唯一的例外是 "codex"：它是**外壳层**的服务商，引擎注册表里没有这个名字。 桌面端在解析时把它翻译成 openai-responses（Codex 说的就是 Responses 协议）， 并把 Base URL 指向本地那个负责补凭据与指纹头的小代理，见 internal/codexproxy。密钥字段仅用于桌面端持久化， ListCustomModels 对外返回时必须清空，只通过 HasAPIKey 暴露是否已配置。
 export interface CustomModel {
   supportsImages?: boolean;
@@ -303,6 +514,21 @@ export interface CustomModel {
   authMode?: string;
   apiKey?: string;
   apiKeyProtected?: string;
+  credentialRevision?: number;
+}
+
+// Mirrors protocol.DeleteAutomationTaskRequest. DeleteAutomationTaskRequest soft-deletes one task while preserving its runs and linked conversations.
+export interface DeleteAutomationTaskRequest {
+  context: AutomationContext;
+  taskId: string;
+  expectedRevision: number;
+  ownerScope?: string;
+}
+
+// Mirrors protocol.DeleteAutomationTaskResult. DeleteAutomationTaskResult confirms the task hidden by a soft delete.
+export interface DeleteAutomationTaskResult {
+  context: AutomationContext;
+  taskId: string;
 }
 
 // Mirrors protocol.DirectoryAccessChanged. DirectoryAccessChanged invalidates the directory view for one workspace.
@@ -390,6 +616,25 @@ export interface HarmAutoAllow {
 export interface Info {
   protocolVersion: number;
   appVersion?: string;
+}
+
+// Mirrors protocol.ListAutomationRunsRequest. ListAutomationRunsRequest lists one task's runs, newest first.
+export interface ListAutomationRunsRequest {
+  context: AutomationContext;
+  taskId: string;
+  cursor?: string;
+  limit?: number;
+  ownerScope?: string;
+}
+
+// Mirrors protocol.ListAutomationTasksRequest. ListAutomationTasksRequest lists tasks in the host-injected owner set.
+export interface ListAutomationTasksRequest {
+  context: AutomationContext;
+  state?: string;
+  query?: string;
+  cursor?: string;
+  limit?: number;
+  ownerScope?: string;
 }
 
 // Mirrors protocol.MCPServerInfo. MCPServerInfo is one configured MCP server plus its live connection state, for the UI's MCP management page.
@@ -504,12 +749,22 @@ export interface OABlocked {
   localModel: string;
 }
 
+// Mirrors protocol.OpenAutomationSessionRequest. OpenAutomationSessionRequest addresses a run through its task.
+export interface OpenAutomationSessionRequest {
+  context: AutomationContext;
+  taskId: string;
+  runId: string;
+  ownerScope?: string;
+}
+
 // Mirrors protocol.OpenSessionInfo. OpenSessionInfo 描述**此刻开着**的一条会话，供界面画会话列表。 与 SessionSummary 的分工：那个是工作区里**存下来**的历史会话（标题、时间、 回合数），这个是当前进程里活着的会话。界面上是两栏：「打开中」与「历史」。 只带后端独有的事实。标题走 session:renamed 事件与 SessionSummary，待审批数在 前端的授权队列里——都不必在这里重复一遍，重复就会出现两个版本互相矛盾。
 export interface OpenSessionInfo {
+  kind?: string;
   sessionId: string;
   workspace: string;
   running: boolean;
   focused: boolean;
+  automation?: AutomationOrigin;
 }
 
 // Mirrors protocol.OutputLine. OutputLine is a single sanitized, bounded line of tool output for UI display.
@@ -608,6 +863,13 @@ export interface PlanStep {
 export interface PlatformImageCapability {
   model: ModelReference;
   supportsImages: boolean;
+}
+
+// Mirrors protocol.PreviewLifecycle. PreviewLifecycle 让桌面文件预览缓存与会话实例重建对齐。 Phase 为 invalidating／ready／closed。ready 携带新的 host generation； invalidating／closed 可将 Generation 留空。不覆盖聊天内静态 HTML 预览预算。
+export interface PreviewLifecycle {
+  sessionId: string;
+  phase: string;
+  generation?: string;
 }
 
 // Mirrors protocol.ProjectContextInfo. ProjectContextInfo is the workspace's project-instructions file (RUNCODE.md or AGENT.md), for viewing and editing.
@@ -741,6 +1003,15 @@ export interface RecordingInfo {
   dir?: string;
 }
 
+// Mirrors protocol.ResolvedUsageQuery. ResolvedUsageQuery 是总览返回范围之后，日志与分组共用的查询条件；翻页沿用它， 不再各自解析相对时间。
+export interface ResolvedUsageQuery {
+  tenantId: string;
+  snapshotSeq?: string;
+  effectiveRange: UsageEffectiveRange;
+  providerId?: string;
+  model?: string;
+}
+
 // Mirrors protocol.ResultImage. ResultImage is an inline image a tool returned (Data is base64 in JSON).
 export interface ResultImage {
   media_type?: string;
@@ -783,6 +1054,15 @@ export interface RetryNotice {
   reason: string;
   attempt: number;
   maxAttempts: number;
+}
+
+// Mirrors protocol.RunAutomationTaskNowRequest. RunAutomationTaskNowRequest starts one explicit manual occurrence without changing the task's automatic schedule.
+export interface RunAutomationTaskNowRequest {
+  context: AutomationContext;
+  taskId: string;
+  expectedRevision: number;
+  clientRequestId: string;
+  ownerScope?: string;
 }
 
 // Mirrors protocol.RuntimeInfo. RuntimeInfo 是运行时环境的完整状态，也是唯一的对外形状。 它同时是 RuntimeStatus()（纯读，不联网）的返回值和 EventRuntimes 的载荷。
@@ -850,6 +1130,7 @@ export interface SaveModelContextSettingsRequest {
 
 // Mirrors protocol.SaveSettingsRequest. SaveSettingsRequest 只包含设置页拥有的字段，连接与租户由专用命令管理。
 export interface SaveSettingsRequest {
+  sessionId?: string;
   permissionMode: string;
   harmJudgeModel: string;
   harmJudgeVotes: number;
@@ -867,6 +1148,16 @@ export interface SecretStorage {
   ok: boolean;
   reason?: string;
   fix?: string;
+}
+
+// Mirrors protocol.SessionAutomationRunsRequest. SessionAutomationRunsRequest lists runs linked to one workspace session.
+export interface SessionAutomationRunsRequest {
+  context: AutomationContext;
+  workspace: string;
+  sessionId: string;
+  cursor?: string;
+  limit?: number;
+  ownerScope?: string;
 }
 
 // Mirrors protocol.SessionInfo. SessionInfo is the display state returned when a session starts and by Status.
@@ -893,10 +1184,21 @@ export interface SessionRenamed {
 
 // Mirrors protocol.SessionSummary. SessionSummary describes a saved session for the sidebar's recent list.
 export interface SessionSummary {
+  kind?: string;
   id: string;
   title: string;
   when: string;
   turns: number;
+  automation?: AutomationOrigin;
+}
+
+// Mirrors protocol.SetAutomationTaskPausedRequest. SetAutomationTaskPausedRequest sets the paused bit.
+export interface SetAutomationTaskPausedRequest {
+  context: AutomationContext;
+  taskId: string;
+  expectedRevision: number;
+  paused: boolean;
+  ownerScope?: string;
 }
 
 // Mirrors protocol.SetPlatformImageCapabilityRequest. SetPlatformImageCapabilityRequest updates one override; nil removes it.
@@ -1080,6 +1382,15 @@ export interface TurnError {
 export interface TurnQueued {
 }
 
+// Mirrors protocol.UpdateAutomationTaskRequest. UpdateAutomationTaskRequest replaces the editable fields.
+export interface UpdateAutomationTaskRequest {
+  context: AutomationContext;
+  taskId: string;
+  expectedRevision: number;
+  draft: AutomationTaskDraft;
+  ownerScope?: string;
+}
+
 // Mirrors protocol.UpdateInfo. UpdateInfo 是更新器的完整状态，也是唯一的对外形状。 它同时是 UpdateStatus()（纯读，不联网）的返回值和 EventUpdate 的载荷：读一次拿到 的东西和后续推送过来的东西是同一种，前端不必为「初始态」和「更新态」写两套解析。
 export interface UpdateInfo {
   current: string;
@@ -1098,6 +1409,193 @@ export interface UpdateInfo {
   installHint: string;
 }
 
+// Mirrors protocol.UsageBucket. UsageBucket 是趋势里的一个时间桶（首尾可能是被裁剪的部分桶）。coverage 取 known（已覆盖，没有记录就是真 0）/ gap（有证据的采集缺口）/ unknown（覆盖未知）。
+export interface UsageBucket {
+  startAt: string;
+  endAt: string;
+  requestCount: string;
+  inputTokens: string | null;
+  outputTokens: string | null;
+  totalTokens: string | null;
+  cacheHitTokens: string | null;
+  cacheEligibleInputTokens: string | null;
+  coverage: string;
+}
+
+// Mirrors protocol.UsageCapabilities. UsageCapabilities 声明本次数据能可靠支持哪些维度；本机记录支持请求状态，TTFT 未采集。
+export interface UsageCapabilities {
+  providerBreakdown: boolean;
+  cacheMetrics: boolean;
+  requestStatus: boolean;
+  ttft: boolean;
+}
+
+// Mirrors protocol.UsageCoverageGap. UsageCoverageGap 是一段有证据的采集缺口。
+export interface UsageCoverageGap {
+  startAt: string;
+  endAt: string;
+  reason?: string;
+}
+
+// Mirrors protocol.UsageDimensionRow. UsageDimensionRow 是一个模型或供应商的汇总；供应商无法确定时归入 unknown 分组。
+export interface UsageDimensionRow {
+  id: string;
+  name: string;
+  totals: UsageTotals;
+}
+
+// Mirrors protocol.UsageDimensionsPage. UsageDimensionsPage 是一页分组汇总，按请求数降序、ID 稳定排序。
+export interface UsageDimensionsPage {
+  items: UsageDimensionRow[] | null;
+  groupBy: string;
+  page: number;
+  pageSize: number;
+  totalCount: string;
+  hasMore: boolean;
+  effectiveRange: UsageEffectiveRange;
+  queryKey: string;
+}
+
+// Mirrors protocol.UsageDimensionsQuery. UsageDimensionsQuery 读取按模型或供应商分组的汇总（groupBy = model / provider）。 pageSize 只能是 50/100，page 从 1 开始。
+export interface UsageDimensionsQuery {
+  query: ResolvedUsageQuery;
+  groupBy: string;
+  search?: string;
+  page: number;
+  pageSize: number;
+}
+
+// Mirrors protocol.UsageEffectiveRange. UsageEffectiveRange 是桌面端为一次查询固定下来的半开区间 [startAt, endAt)。
+export interface UsageEffectiveRange {
+  startAt: string;
+  endAt: string;
+  timezone: string;
+}
+
+// Mirrors protocol.UsageOverview. UsageOverview 是同一次本机快照读取到的汇总、趋势与质量。dataAsOf 是本机读取时刻； local_platform 来源不使用 replicaLagSeconds。
+export interface UsageOverview {
+  scopeId: string;
+  snapshotSeq?: string;
+  collectionStartedAt?: string;
+  storageStatus?: string;
+  statusCounts?: UsageStatusCounts;
+  queryKey: string;
+  effectiveRange: UsageEffectiveRange;
+  dataAsOf: string;
+  summary: UsageTotals;
+  trend: UsageBucket[] | null;
+  capabilities: UsageCapabilities;
+  empty: boolean;
+  coverageStart: string | null;
+  coverageGaps: UsageCoverageGap[] | null;
+  coverageStatus: string;
+  coverageMessage?: string;
+  sourceKind?: string;
+  replicaLagSeconds: number | null;
+  consistency?: string;
+  mappingVersion?: string;
+}
+
+// Mirrors protocol.UsageQuality. UsageQuality 描述一组统计的口径覆盖：tokenCoverage / cacheCoverage 取 complete / partial / none；containsEstimates 表示合计含本地近似缓存（非供应商精确命中）； legacy 标记说明合计里含无法确认来源的历史口径。
+export interface UsageQuality {
+  tokenCoverage: string;
+  cacheCoverage: string;
+  containsEstimates: boolean;
+  containsLegacyUnknown: boolean;
+  containsLegacyInferredCache: boolean;
+  invalidRecordCount: string;
+}
+
+// Mirrors protocol.UsageQuery. UsageQuery 是总览查询。range 取 today / last24h / last7d / last14d / last30d / all / custom；custom 时 startAt 必填，endAt 与 followNow 二选一（followNow 只是 页面偏好：每次刷新由桌面端固定成读取时刻）。timezone 固定 Asia/Shanghai。
+export interface UsageQuery {
+  tenantId: string;
+  range: string;
+  startAt?: string;
+  endAt?: string;
+  followNow: boolean;
+  timezone: string;
+  providerId?: string;
+  model?: string;
+}
+
+// Mirrors protocol.UsageRequestRow. UsageRequestRow 是一条已入账的消费记录，只有计量与口径，没有正文或成本。 meterKind 不是 tokens 时 Token 各列为 null，用量见 usageQuantity + usageUnit。
+export interface UsageRequestRow {
+  id: string;
+  status?: string;
+  recordedAt: string;
+  startedAt: string | null;
+  model: string;
+  providerId: string | null;
+  providerName: string | null;
+  meterKind: string;
+  usageQuantity: string | null;
+  usageUnit: string | null;
+  inputTokens: string | null;
+  outputTokens: string | null;
+  cacheHitTokens: string | null;
+  cacheMissTokens: string | null;
+  reasoningTokens: string | null;
+  durationMs: number | null;
+  quality: UsageRowQuality;
+}
+
+// Mirrors protocol.UsageRequestsPage. UsageRequestsPage 是一页请求日志；totalCount 与 nextCursor 绑定同一个本机快照水位、范围与筛选。
+export interface UsageRequestsPage {
+  items: UsageRequestRow[] | null;
+  totalCount: string;
+  pageSize: number;
+  nextCursor?: string;
+  hasMore: boolean;
+  effectiveRange: UsageEffectiveRange;
+  queryKey: string;
+}
+
+// Mirrors protocol.UsageRequestsQuery. UsageRequestsQuery 读取一页请求日志。第一页不带 cursor；pageSize 只能是 20/50/100。
+export interface UsageRequestsQuery {
+  query: ResolvedUsageQuery;
+  cursor?: string;
+  pageSize: number;
+}
+
+// Mirrors protocol.UsageRowQuality. UsageRowQuality 是单条记录各项用量的来源口径（reported / estimated / derived / legacyUnknown / legacyInferred / unavailable）。
+export interface UsageRowQuality {
+  tokenSource: string;
+  cacheSource: string;
+  reasoningSource: string;
+}
+
+// Mirrors protocol.UsageStatusCounts. UsageStatusCounts 保留在途与五种终态的独立计数，pending 不进入已完成请求数。
+export interface UsageStatusCounts {
+  pending: string;
+  succeeded: string;
+  failed: string;
+  cancelled: string;
+  unknown: string;
+  saveFailed: string;
+}
+
+// Mirrors protocol.UsageTotals. UsageTotals 是一组记录的聚合。tokenRequestCount 是全部已结束的 LLM/识图调用数， sampleCount 是其中有可信数值的样本数；totalTokens 汇总所有已知输入与输出。 totalTokens = inputTokens + outputTokens（缓存是输入 子集、思考是输出子集，都不再相加）；缓存三项只统计可信缓存子集，命中率是 SUM(命中)/SUM(可信输入)。
+export interface UsageTotals {
+  requestCount: string;
+  tokenRequestCount: string;
+  inputTokenSampleCount?: string;
+  outputTokenSampleCount?: string;
+  totalTokenSampleCount?: string;
+  inputTokens: string | null;
+  outputTokens: string | null;
+  totalTokens: string | null;
+  cacheHitTokens: string | null;
+  cacheMissTokens: string | null;
+  cacheEligibleInputTokens: string | null;
+  cacheHitRate: number | null;
+  cacheKnownRequestCount: string;
+  cacheEligibleRequestCount: string;
+  reasoningTokens: string | null;
+  durationSampleCount: string;
+  averageDurationMs: number | null;
+  quality: UsageQuality;
+}
+
 // Mirrors protocol.VisionSettings. VisionSettings configures the fixed destination for automatic image analysis.
 export interface VisionSettings {
   disabled?: boolean;
@@ -1109,4 +1607,10 @@ export interface VisionSettings {
 // Mirrors protocol.Warning. Warning is a non-fatal diagnostic surfaced to the UI.
 export interface Warning {
   message: string;
+}
+
+// Mirrors protocol.WindowCapabilitiesView. WindowCapabilitiesView 是宿主窗口能力只读快照；不查任务库。
+export interface WindowCapabilitiesView {
+  available: boolean;
+  backgroundSupported: boolean;
 }

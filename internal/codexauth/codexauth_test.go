@@ -156,13 +156,13 @@ func TestPollSuccessExchangesTokens(t *testing.T) {
 // The account id may sit at the top level instead of the namespaced claim; both
 // shapes appear in the wild and either one must work.
 func TestAccountIDFromTopLevelClaim(t *testing.T) {
-	id, email := accountFromIDToken(idToken(t, map[string]any{"chatgpt_account_id": "top", "email": "a@b.c"}))
-	if id != "top" || email != "a@b.c" {
-		t.Fatalf("accountFromIDToken = (%q, %q), want the top-level claim", id, email)
+	claims := accountFromIDToken(idToken(t, map[string]any{"chatgpt_account_id": "top", "email": "a@b.c", "sub": "user-top"}))
+	if claims.AccountID != "top" || claims.Email != "a@b.c" || claims.Subject != "user-top" {
+		t.Fatalf("accountFromIDToken = %+v, want the top-level claim and subject", claims)
 	}
 	// A malformed token must degrade to empty, never panic.
-	if id, _ := accountFromIDToken("not-a-jwt"); id != "" {
-		t.Fatalf("malformed id_token yielded %q, want empty", id)
+	if claims := accountFromIDToken("not-a-jwt"); claims.AccountID != "" || claims.Subject != "" {
+		t.Fatalf("malformed id_token yielded %+v, want empty", claims)
 	}
 }
 

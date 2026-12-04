@@ -19,6 +19,7 @@ import { PlanPill } from '@/chat/plan-pill'
 import { PlanBoard, PlanStageBar } from '@/chat/plan-board'
 import { ReplyArtifacts } from '@/chat/reply-artifacts'
 import { type PreviewTab } from '@/preview/tabs'
+import type { CodePreviewTarget } from '@/preview/code-preview'
 import { PlanStates, type PlanSnapshot } from '@/core/bridge'
 import { type Plan } from '@/session/use-plan'
 
@@ -26,7 +27,8 @@ export function ChatPane({
   blocks, busy, cwd, userName, plan, planOpen, onPlanToggle, planning,
   harmAllows, oaBlocked, revertedEdits, files, tabs,
   scrollRef, onScroll,
-  onAnswer, onOpenFile, onReviewEdit, onUndoEdit, resolveFile,
+  onAnswer, onOpenFile, onOpenCodePreview, onReviewEdit, onUndoEdit, resolveFile,
+  sessionId,
   recorderCard,
   onGenerateMinutes, onRetryQuestion, onEditQuestion, questionActionsDisabled,
 }: {
@@ -52,6 +54,8 @@ export function ChatPane({
   onScroll: () => void
   onAnswer: (text: string) => void
   onOpenFile: (relPath: string) => void
+  onOpenCodePreview?: (target: CodePreviewTarget) => void
+  sessionId?: string
   onReviewEdit: (snapshotId: string, relPath: string) => void
   onUndoEdit: (snapshotId: string) => void
   resolveFile: (token: string) => string | null
@@ -143,7 +147,7 @@ export function ChatPane({
               <BotRow key={g.id}><AgentTaskGroup tasks={g.tasks} /></BotRow>
             ) : (
               <div key={g.block.id}>
-                <BlockView onRetryQuestion={onRetryQuestion} onEditQuestion={onEditQuestion} questionActionsDisabled={questionActionsDisabled} block={g.block} onOpenFile={onOpenFile} resolveFile={resolveFile} onGenerateMinutes={onGenerateMinutes} />
+                <BlockView onRetryQuestion={onRetryQuestion} onEditQuestion={onEditQuestion} questionActionsDisabled={questionActionsDisabled} block={g.block} onOpenFile={onOpenFile} onOpenCodePreview={onOpenCodePreview} resolveFile={resolveFile} onGenerateMinutes={onGenerateMinutes} sessionId={sessionId} />
                 {g.block.kind === 'assistant' && (
                   <ReplyArtifacts text={g.block.text} files={files} tabs={tabs} onOpen={onOpenFile} />
                 )}

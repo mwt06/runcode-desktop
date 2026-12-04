@@ -15,7 +15,7 @@ export const TOOL_ICON: Record<string, string> = {
   Grep: 'search', Glob: 'search', WebFetch: 'globe', WebSearch: 'globe',
   TodoWrite: 'grid', Analyze: 'sparkles', analyze_image: 'file-image', AskUser: 'chat', open_preview: 'file',
   Task: 'bot', Skill: 'book', Remember: 'sparkles',
-  Wait: 'clock', GetCurrentTime: 'clock', install_runtime: 'terminal',
+  Wait: 'clock', GetCurrentTime: 'clock', install_runtime: 'terminal', automation_task: 'clock',
   'general-purpose': 'bot', 'code-reviewer': 'shield', 'code-explorer': 'search',
   planner: 'grid', debugger: 'terminal',
 }
@@ -227,6 +227,15 @@ export function Icon({ name, size = 18, className }: Props) {
           <circle cx="5" cy="12" r="1.6" />
           <circle cx="12" cy="12" r="1.6" />
           <circle cx="19" cy="12" r="1.6" />
+        </svg>
+      )
+    case 'more-grid':
+      return (
+        <svg {...common} {...stroke}>
+          <rect x="4" y="4" width="6" height="6" rx="1" />
+          <path d="M17 4v6M14 7h6" />
+          <rect x="4" y="14" width="6" height="6" rx="1" />
+          <rect x="14" y="14" width="6" height="6" rx="1" />
         </svg>
       )
     case 'sparkles':
@@ -480,6 +489,14 @@ export function Icon({ name, size = 18, className }: Props) {
         <svg {...common} {...stroke}>
           <path d="M15 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H15" />
           <path d="M12 12h9m0 0-3.2-3.2M21 12l-3.2 3.2" />
+        </svg>
+      )
+    // 用量统计：基线上三根高低不一的柱。
+    case 'chart':
+      return (
+        <svg {...common} {...stroke}>
+          <path d="M4 20h16" />
+          <path d="M7 16v-5M12 16V6M17 16v-8" />
         </svg>
       )
     default:

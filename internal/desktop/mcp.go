@@ -169,6 +169,11 @@ func (a *App) ReloadMCPServers() (bool, error) {
 	// 原地重建这条会话，必须重建在**它自己的目录**里——a.config 记的可能是另一个
 	// 工作区（在别处开过会话之后）。搬了家的话，重载 MCP 会让对话连同工作区一起漂走。
 	cfg := a.configForWorkspace(ws)
+	if id != "" {
+		if err := a.rejectIfAutomationLeased(id); err != nil {
+			return false, wireError(err)
+		}
+	}
 	if id == "" || cfg.Model == "" {
 		return false, nil
 	}
@@ -180,7 +185,19 @@ func (a *App) ReloadMCPServers() (bool, error) {
 	cfg.Resume = id
 	cfg.Continue = false
 	cfg.SessionID = ""
+	a.mu.Lock()
+	entry := a.entryLocked(id)
+	a.mu.Unlock()
+	// 关闭成功时 closeEntryHeld 自己发 invalidating/closed；重建成功时
+	// openSessionHeld 再发 ready。关闭失败则旧会话仍在，不能补一条 closed
+	// ——那会把预览永久标成 blocked。
 	if _, err := a.openSessionHeld(cfg); err != nil {
+		a.mu.Lock()
+		stillOpen := entry != nil && !entry.closed
+		a.mu.Unlock()
+		if !stillOpen {
+			a.emitPreviewLifecycle(entry, "closed", "")
+		}
 		return false, wireError(err)
 	}
 	return true, nil

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -27,9 +28,18 @@ type passportSettings struct {
 	RedirectURI   string // BridgeBaseURL + /oauth/callback
 }
 
+const defaultBridgeBaseURL = "https://bridge-aibase.ouc-online.com.cn"
+
 func passportConfig() passportSettings {
 	authority := strings.TrimRight(envOr("RUNCODE_PASSPORT_AUTHORITY", "https://passport-ai.ouchn.edu.cn"), "/")
-	bridge := strings.TrimRight(envOr("RUNCODE_BRIDGE_BASE_URL", "https://bridge-aibase.ouc-online.com.cn"), "/")
+	bridge := strings.TrimRight(envOr("RUNCODE_BRIDGE_BASE_URL", defaultBridgeBaseURL), "/")
+	redirectDefault := bridge + "/oauth/callback"
+	// 本机 Bridge 只改 API；OAuth redirect_uri 仍须是通行证已登记的中转。
+	// 若只设了 RUNCODE_BRIDGE_BASE_URL=http://localhost:… 而未另设 redirect，
+	// 回落到正式 Bridge 回调，避免授权页 invalid_request。
+	if passportBridgeIsLoopback(bridge) {
+		redirectDefault = defaultBridgeBaseURL + "/oauth/callback"
+	}
 	return passportSettings{
 		Authority: authority,
 		ClientID:  envOr("RUNCODE_PASSPORT_CLIENT_ID", "runcode-desktop"),
@@ -46,8 +56,17 @@ func passportConfig() passportSettings {
 		// invalid_scope 失败；那时用环境变量退回旧的一串即可，不必等新包。
 		Scopes:        envOr("RUNCODE_PASSPORT_SCOPES", "openid profile offline_access passportapi manageapi"),
 		BridgeBaseURL: bridge,
-		RedirectURI:   bridge + "/oauth/callback",
+		RedirectURI:   envOr("RUNCODE_PASSPORT_REDIRECT_URI", redirectDefault),
 	}
+}
+
+func passportBridgeIsLoopback(bridge string) bool {
+	u, err := url.Parse(bridge)
+	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
 func (s passportSettings) tokenURL() string { return s.Authority + "/connect/token" }
@@ -166,6 +185,7 @@ func (a *App) PassportLogin(scheme string) (PassportStatus, error) {
 		a.mu.Unlock()
 	}
 	// 失败：返回临时占位（LoggedIn=true 无档案），不缓存 —— 下次调用会重试 fetchMe
+	a.noteAutomationIdentity()
 	a.sink.Emit(EventPassportChanged, st)
 	// 首次登录（冷启动时无令牌，启动那次同步取不到）在此补上，之后本次运行不再拉。
 	go a.syncMarketOnce()
@@ -193,6 +213,7 @@ func (a *App) PassportLogout() {
 	a.mu.Lock()
 	a.passportUser = nil
 	a.mu.Unlock()
+	a.noteAutomationIdentity()
 	a.sink.Emit(EventPassportChanged, PassportStatus{})
 }
 
@@ -228,6 +249,7 @@ func (a *App) SetActiveTenant(tenantID string) error {
 		a.config.BaseURL = pc.BridgeBaseURL + tenantPathPrefix(tenantID) + "/v1"
 	}
 	a.mu.Unlock()
+	a.noteAutomationIdentity()
 	return nil
 }
 
@@ -467,6 +489,8 @@ func (a *App) applyPassport(cfg engine.Config, req StartSessionRequest) engine.C
 	cfg.TokenSource = a.tokens.Token
 	// 服务端 401(令牌过期/被拒)时强制刷新一次令牌后重试。
 	cfg.OnUnauthorized = a.tokens.ForceRefresh
+	// 平台采集适配器：仅改构建用 Provider 名，用户设置仍写 passport／openai 语义。
+	cfg = usePlatformCaptureProvider(cfg, true)
 	return cfg
 }
 

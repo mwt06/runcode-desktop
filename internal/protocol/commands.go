@@ -155,4 +155,30 @@ var CommandKinds = map[string]hostproto.CommandKind{
 	"RemoveRuntime":    hostproto.CommandTrigger,
 	"InstallUpdate":    hostproto.CommandTrigger,
 	"RevealUpdate":     hostproto.CommandTrigger,
+
+	// 用量统计（USAGE-001）：只读本机平台调用记录；不提供重算、导出或读取日志正文。
+	"GetUsageOverview":     hostproto.CommandQuery,
+	"GetUsageRequests":     hostproto.CommandQuery,
+	"GetUsageDimensions":   hostproto.CommandQuery,
+	"GetLocalUsageTenants": hostproto.CommandQuery,
+	"ResetLocalUsageStore": hostproto.CommandTrigger,
+
+	// 自动化任务。查询可重试；暂停是幂等目标态；创建靠 clientRequestId 去重，
+	// 但仍是一次会落库的变更。
+	"GetAutomationDefaults":     hostproto.CommandQuery,
+	"ListAutomationTasks":       hostproto.CommandQuery,
+	"ListAutomationRuns":        hostproto.CommandQuery,
+	"ListSessionAutomationRuns": hostproto.CommandQuery,
+	"GetAutomationConversation": hostproto.CommandQuery,
+	"CreateAutomationTask":      hostproto.CommandTrigger,
+	"UpdateAutomationTask":      hostproto.CommandTrigger,
+	"SetAutomationTaskPaused":   hostproto.CommandIdempotentSet,
+	"RunAutomationTaskNow":      hostproto.CommandTrigger,
+	"DeleteAutomationTask":      hostproto.CommandTrigger,
+	"OpenAutomationSession":     hostproto.CommandTrigger,
+
+	// 窗口关闭与退出。支持后台的宿主可以只藏主窗；退出始终先确认。
+	"CloseMainWindow":       hostproto.CommandTrigger,
+	"RequestAppExit":        hostproto.CommandTrigger,
+	"GetWindowCapabilities": hostproto.CommandQuery,
 }

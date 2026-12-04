@@ -7,11 +7,19 @@ import (
 	"testing"
 )
 
-type fakeDialoger struct{ path string }
+type fakeDialoger struct {
+	path string
+	err  error
+}
 
-func (f fakeDialoger) PickFile(string) (string, error)           { return f.path, nil }
-func (f fakeDialoger) PickFolder(string, string) (string, error) { return f.path, nil }
-func (f fakeDialoger) PickImage(string) (string, error)          { return f.path, nil }
+func (f fakeDialoger) PickFile(string) (string, error)  { return f.path, nil }
+func (f fakeDialoger) PickImage(string) (string, error) { return f.path, nil }
+func (f fakeDialoger) PickFolder(string, string) (string, error) {
+	if f.err != nil {
+		return "", f.err
+	}
+	return f.path, nil
+}
 
 func writeSkillDir(t *testing.T, dir, name, body string) {
 	t.Helper()

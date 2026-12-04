@@ -7,7 +7,7 @@ import { useQuestionRetry } from '@/session/use-question-retry'
 // session/ 下对应的 hook，需要改样子去 shell/ 或各页面。
 import { useEffect, useRef, useState } from 'react'
 import { usePersistentBool } from '@/hooks/use-persistent-state'
-import { errText, loadConfig, passportLogout, type SessionInfo } from '@/core/bridge'
+import { errText, loadConfig, onAutomationOpenManager, passportLogout, type SessionInfo } from '@/core/bridge'
 import { passportDisplayName } from '@/core/passport-account'
 import { BRAND } from '@/core/brand'
 import { isPreviewable, toWorkspaceRel } from '@/preview/classify'
@@ -17,6 +17,7 @@ import { useAskpass } from '@/session/use-askpass'
 import { useWorkspaceFiles } from '@/session/use-workspace-files'
 import { usePreviewPanel } from '@/session/use-preview-panel'
 import { useConversation } from '@/session/use-conversation'
+import { AutomationWorkspaceDialog } from '@/pages/automation/workspace-dialog'
 import { usePlan } from '@/session/use-plan'
 import { useAutoPreview } from '@/session/use-auto-preview'
 import { useSession } from '@/session/use-session'
@@ -42,9 +43,10 @@ import { MarketPage } from '@/pages/market'
 import { PermissionsPage } from '@/pages/permissions'
 import { MemoryPage } from '@/pages/memory'
 import { SettingsPage } from '@/pages/settings'
+import { UsagePage } from '@/pages/usage'
 import { StartForm } from '@/pages/start'
 
-export type View = 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory'
+export type View = 'chat' | 'settings' | 'plugins' | 'market' | 'permissions' | 'memory' | 'usage'
 
 export default function App() {
   const [view, setView] = useState<View>('chat')
@@ -53,6 +55,7 @@ export default function App() {
   // 侧栏折叠态：上提到这里，让折叠开关能放到主栏顶部状态条（「空闲」前），
   // 而侧栏本身按此 prop 变宽窄。
   const [sidebarCollapsed, toggleSidebar] = usePersistentBool('sidebar.collapsed', false)
+  const [automationOpen, setAutomationOpen] = useState(false)
 
   // infoRef 是给事件回调读当前会话用的镜像：订阅只注册一次，闭包里不能直接读
   // info 这个 state。
@@ -140,6 +143,7 @@ export default function App() {
     infoRef.current = session.info
     setFocusedId(session.info?.sessionId ?? '')
   }, [session.info])
+  useEffect(() => onAutomationOpenManager(() => setAutomationOpen(true)), [])
 
   // 阶段化计划模式（需求理解 → 方案设计 → 方案审查 → 用户审批）。确认方案后要发的
   // 那条执行指令由后端拼好，这里原样走 conversation.send——busy、用户气泡、回合生命
@@ -180,7 +184,7 @@ export default function App() {
   if (!session.started) {
     return (
       <div className="flex flex-col h-screen">
-        <TitleBar />
+        <TitleBar onError={toast.show} />
         {session.initialReq ? (
           <StartForm onStart={session.start} starting={session.starting} error={session.startError} initial={session.initialReq} />
         ) : (
@@ -207,15 +211,16 @@ export default function App() {
   const openRows = session.openList.map((s) => ({
     id: s.sessionId,
     title: session.titles[s.sessionId] || conversation.lastUserBySession[s.sessionId] || '新对话',
-    running: !!conversation.busyBySession[s.sessionId],
+    running: !!conversation.busyBySession[s.sessionId] || s.running || !!session.automationRunning[s.sessionId],
     waiting: permissions.waiting[s.sessionId] ?? 0,
     focused: s.sessionId === session.info?.sessionId,
     workspace: s.workspace,
+    automation: s.automation,
   }))
 
   return (
     <div className="flex flex-col h-screen">
-      <TitleBar />
+      <TitleBar onError={toast.show} />
       <div className="flex flex-1 min-h-0">
         <Sidebar
           collapsed={sidebarCollapsed}
@@ -244,6 +249,7 @@ export default function App() {
           onDelete={session.deleteRecent}
           view={view}
           onNav={setView}
+          onOpenAutomation={() => setAutomationOpen(true)}
           onNew={() => {
             if (session.switching) return
             setView('chat')
@@ -320,6 +326,8 @@ export default function App() {
             <PermissionsPage sessionID={focusedId} directoryAccess={directoryAccess} mode={session.info?.permissionMode} onPickMode={session.pickMode} />
           ) : view === 'memory' ? (
             <MemoryPage />
+          ) : view === 'usage' ? (
+            <UsagePage passport={passport} onOpenSettings={() => setView('settings')} />
           ) : (
             <>
               <ArtifactActionsContext.Provider value={preview.actions}><ChatPane
@@ -343,6 +351,8 @@ export default function App() {
                 onScroll={conversation.onChatScroll}
                 onAnswer={(text) => void conversation.send(text)}
                 onOpenFile={preview.openFile}
+                onOpenCodePreview={preview.openCodePreview}
+                sessionId={session.info?.sessionId}
                 onReviewEdit={preview.openDiff}
                 onUndoEdit={(id) => void conversation.undo(id)}
                 resolveFile={workspace.resolve}
@@ -412,6 +422,12 @@ export default function App() {
         )}
       </div>
       {installing && <InstallOverlay state={installing} />}
+      <AutomationWorkspaceDialog
+        open={automationOpen}
+        onClose={() => setAutomationOpen(false)}
+        onOpenSettings={() => { setAutomationOpen(false); setView('settings') }}
+        onOpenRun={session.openAutomationSession}
+      />
       {askpass.current && (
         <AskpassModal
           req={askpass.current}

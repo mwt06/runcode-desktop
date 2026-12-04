@@ -11,7 +11,7 @@ export type AgentNested = { agent: string; text: string; tools: ToolEvent[]; usa
 export type Block =
   | { kind: 'user'; id: string; questionId?: string; text: string; ts: string; attachments?: string[] }
   | { kind: 'assistant'; id: string; text: string; thinking?: string; streaming: boolean; ts: string }
-  | { kind: 'tool'; id: string; tool: ToolEvent; nested?: AgentNested }
+  | { kind: 'tool'; id: string; tool: ToolEvent; nested?: AgentNested; sessionId?: string }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'warning'; id: string; text: string }
   | { kind: 'notice'; id: string; text: string }
