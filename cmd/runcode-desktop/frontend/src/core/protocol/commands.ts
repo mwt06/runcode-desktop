@@ -5,7 +5,7 @@
 // Regenerate with: go run ./tools/protogen
 
 import { Call } from '@wailsio/runtime';
-import type { AgentList, AgentSaveRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CompactResult, ContextAuditInfo, CustomModel, DirectoryAccessRequest, DirectoryAccessView, EditDiff, EditRecord, Info, MCPServerInfo, MCPServerInput, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, ToolInfo, UpdateInfo, VisionSettings } from './types';
+import type { AgentList, AgentSaveRequest, AnswerVaultOfferRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CompactResult, ContextAuditInfo, CustomModel, DeleteVaultEntryRequest, DirectoryAccessRequest, DirectoryAccessView, EditDiff, EditRecord, Info, MCPServerInfo, MCPServerInput, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVaultEntryRequest, SaveVaultSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, ToolInfo, UpdateInfo, VaultList, VaultSettingsView, VisionSettings } from './types';
 
 // APP 是 desktop.App 在 Wails v3 绑定表里的全限定名。v3 按
 // "<包路径>.<类型>.<方法>" 定位方法(pkg/application/bindings.go 的 fqn)。
@@ -31,6 +31,16 @@ export function answerAskpass(id: string, password: string): Promise<void> {
   return call<void>('AnswerAskpass', id, password);
 }
 
+// kind: idempotent-set
+export function answerVaultEnv(id: string): Promise<void> {
+  return call<void>('AnswerVaultEnv', id);
+}
+
+// kind: idempotent-set
+export function answerVaultOffer(req: AnswerVaultOfferRequest): Promise<void> {
+  return call<void>('AnswerVaultOffer', req);
+}
+
 // AuthorizeRuntime 请麒麟安全中心放行一个已装好的运行时（会弹一次应用的密码框）。 用在两处：安装时用户取消了密码框；或者之后 pip 装了带 C 扩展的新库。整趟阻塞， 状态经 EventRuntimes 流出去。
 // kind: trigger
 export function authorizeRuntime(id: string): Promise<void> {
@@ -53,6 +63,16 @@ export function cancelRuntimeInstall(id: string): Promise<void> {
 // kind: idempotent-set
 export function cancelUpdateDownload(): Promise<UpdateInfo> {
   return call<UpdateInfo>('CancelUpdateDownload');
+}
+
+// kind: idempotent-set
+export function cancelVaultEnv(id: string): Promise<void> {
+  return call<void>('CancelVaultEnv', id);
+}
+
+// kind: idempotent-set
+export function cancelVaultOffer(id: string): Promise<void> {
+  return call<void>('CancelVaultOffer', id);
 }
 
 // CheckRuntimes 重新取一次清单。
@@ -133,6 +153,12 @@ export function deleteAgent(name: string, scope: string): Promise<AgentList> {
   return call<AgentList>('DeleteAgent', name, scope);
 }
 
+// DeleteAllVaultEntries 清空全部保险箱条目（设置页「删除全部」）。
+// kind: idempotent-set
+export function deleteAllVaultEntries(): Promise<VaultList> {
+  return call<VaultList>('DeleteAllVaultEntries');
+}
+
 // DeleteCustomModel 按名称删除，返回最新列表。未知名称是幂等 no-op。
 // kind: idempotent-set
 export function deleteCustomModel(name: string): Promise<CustomModel[] | null> {
@@ -161,6 +187,12 @@ export function deleteSession(id: string): Promise<void> {
 // kind: idempotent-set
 export function deleteSkill(name: string, scope: string): Promise<SkillList> {
   return call<SkillList>('DeleteSkill', name, scope);
+}
+
+// DeleteVaultEntry 按 id 删除一条。
+// kind: idempotent-set
+export function deleteVaultEntry(req: DeleteVaultEntryRequest): Promise<VaultList> {
+  return call<VaultList>('DeleteVaultEntry', req);
 }
 
 // DiscardRecording 放弃这一场：停掉并删掉整个目录。
@@ -203,6 +235,12 @@ export function getProtocolInfo(): Promise<Info> {
 // kind: query
 export function getQuestion(ref: QuestionReference): Promise<QuestionDraft> {
   return call<QuestionDraft>('GetQuestion', ref);
+}
+
+// GetVaultSettings 返回提示保存开关与本机凭据存储状态。
+// kind: query
+export function getVaultSettings(): Promise<VaultSettingsView> {
+  return call<VaultSettingsView>('GetVaultSettings');
 }
 
 // GetVisionSettings returns credential-free image routing preferences.
@@ -331,6 +369,12 @@ export function listTools(): Promise<ToolInfo[] | null> {
   return call<ToolInfo[] | null>('ListTools');
 }
 
+// ListVaultEntries 返回保险箱元数据列表（无明文、无密文）。
+// kind: query
+export function listVaultEntries(): Promise<VaultList> {
+  return call<VaultList>('ListVaultEntries');
+}
+
 // LoadConfig returns a redacted view to prefill the start/settings forms, or sensible defaults when none has been saved.
 // kind: query
 export function loadConfig(): Promise<SettingsView> {
@@ -419,6 +463,12 @@ export function passportValidate(): Promise<PassportStatus> {
 // kind: trigger
 export function pauseRecording(): Promise<void> {
   return call<void>('PauseRecording');
+}
+
+// PickFileAttachment opens a document picker, copies the chosen file into pasted/ (same root as SavePastedFile), and returns the copy's absolute path.
+// kind: trigger
+export function pickFileAttachment(): Promise<string> {
+  return call<string>('PickFileAttachment');
 }
 
 // PickImageAttachment opens a native image picker and returns the chosen path ("" if cancelled).
@@ -647,6 +697,18 @@ export function saveSettings(req: SaveSettingsRequest): Promise<SessionInfo> {
 // kind: idempotent-set
 export function saveSkill(req: SkillSaveRequest): Promise<SkillList> {
   return call<SkillList>('SaveSkill', req);
+}
+
+// SaveVaultEntry 新建或更新一条保险箱记录，返回最新列表。
+// kind: idempotent-set
+export function saveVaultEntry(req: SaveVaultEntryRequest): Promise<VaultList> {
+  return call<VaultList>('SaveVaultEntry', req);
+}
+
+// SaveVaultSettings 写入「提示保存密码和密钥」开关。
+// kind: idempotent-set
+export function saveVaultSettings(req: SaveVaultSettingsRequest): Promise<VaultSettingsView> {
+  return call<VaultSettingsView>('SaveVaultSettings', req);
 }
 
 // SaveVisionSettings validates the fixed destination without changing the main model.

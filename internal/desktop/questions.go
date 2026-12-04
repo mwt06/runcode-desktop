@@ -165,14 +165,18 @@ func (a *App) SubmitQuestion(req SubmitQuestionRequest) (QuestionReceipt, error)
 	} else if len(req.OriginalImages) != 0 {
 		return QuestionReceipt{}, wireError(errors.New("缺少原图片的来源提问"))
 	}
+	rawText := req.Text
+	req.Text = a.redactVaultSecretsInText(req.Text)
 	a.mu.Lock()
-	previous, active := e.lastUserText, e.turnActive
-	e.lastUserText, e.turnActive = req.Text, true
+	previous, previousRaw, active := e.lastUserText, e.lastUserTextRaw, e.turnActive
+	e.lastUserText, e.lastUserTextRaw = req.Text, rawText
+	e.turnActive = true
 	a.mu.Unlock()
 	receipt, err := a.mgr.SubmitQuestion(e.id, turn.UserInput{Text: req.Text, Images: images}, req.AllowSteering)
 	if err != nil {
 		a.mu.Lock()
 		e.lastUserText = previous
+		e.lastUserTextRaw = previousRaw
 		e.turnActive = e.turnActive && (active || errors.Is(err, host.ErrBusy))
 		a.mu.Unlock()
 		return QuestionReceipt{}, wireError(err)

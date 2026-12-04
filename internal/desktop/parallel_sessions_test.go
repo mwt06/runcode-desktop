@@ -26,10 +26,11 @@ import (
 // 它只替换执行，不替换编号、事件发射与回合记账——那些正是要验的东西，由真的
 // Manager 负责。
 type fakeHostSession struct {
-	id      string
-	cwd     string        // 会话的工作区，与真会话一样从 Status 报出来
-	started chan string   // 回合真的开跑了
-	release chan struct{} // 放它收尾
+	id        string
+	cwd       string        // 会话的工作区，与真会话一样从 Status 报出来
+	started   chan string   // 回合真的开跑了
+	release   chan struct{} // 放它收尾
+	injectErr error
 }
 
 func newFakeHostSession() *fakeHostSession {
@@ -50,7 +51,7 @@ func (s *fakeHostSession) RunTurn(ctx context.Context, text string) (turn.Result
 func (s *fakeHostSession) RunTurnWithImages(ctx context.Context, text string, _ []llm.ImageSource) (turn.Result, error) {
 	return s.RunTurn(ctx, text)
 }
-func (s *fakeHostSession) Inject(string, []llm.ImageSource) error { return nil }
+func (s *fakeHostSession) Inject(string, []llm.ImageSource) error { return s.injectErr }
 func (s *fakeHostSession) SessionID() string                      { return s.id }
 func (s *fakeHostSession) Status() engine.Status {
 	return engine.Status{SessionID: s.id, CWD: s.cwd}

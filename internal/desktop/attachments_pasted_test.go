@@ -133,6 +133,22 @@ func TestSafeAttachmentNameNeverEscapesDir(t *testing.T) {
 	}
 }
 
+func TestSafeAttachmentNameAvoidsWindowsDeviceNames(t *testing.T) {
+	cases := map[string]string{
+		"CON":        "attachment_CON",
+		"nul.txt":    "attachment_nul.txt",
+		"COM1.pdf":   "attachment_COM1.pdf",
+		"LPT9":       "attachment_LPT9",
+		"CON .txt":   "attachment_CON .txt",
+		"console.md": "console.md",
+	}
+	for in, want := range cases {
+		if got := safeAttachmentName(in); got != want {
+			t.Errorf("safeAttachmentName(%q) = %q，期望 %q", in, got, want)
+		}
+	}
+}
+
 // TestTruncateNameKeepsExtensionAndRunes 超长名字要截短，但不能把扩展名截掉（没有
 // 扩展名的话 Windows 打不开、媒体类型也推不出来），也不能把一个中文字符切成半个。
 func TestTruncateNameKeepsExtensionAndRunes(t *testing.T) {

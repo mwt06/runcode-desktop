@@ -34,6 +34,10 @@ export const Events = {
   TurnError: 'turn:error',
   TurnQueued: 'turn:queued',
   Update: 'update:status',
+  VaultEnvDone: 'vault:env_done',
+  VaultEnvRequest: 'vault:env_request',
+  VaultOfferDone: 'vault:offer_done',
+  VaultOfferRequest: 'vault:offer_request',
   Warning: 'warning',
 } as const;
 
@@ -73,6 +77,7 @@ export const ErrCodes = {
   NoSession: 'no_session',
   NotFound: 'not_found',
   NotLoggedIn: 'not_logged_in',
+  SettingsApplyFailed: 'settings_apply_failed',
   Unavailable: 'unavailable',
 } as const;
 
@@ -190,6 +195,15 @@ export interface AgentSaveRequest {
   scope: string;
 }
 
+// Mirrors protocol.AnswerVaultOfferRequest. AnswerVaultOfferRequest 用户确认保存时带回的可编辑字段。 Password 仅在 NeedsPassword 时必填；对话已捕获的密码仍以服务端 pending 为准。
+export interface AnswerVaultOfferRequest {
+  id: string;
+  url: string;
+  username?: string;
+  notes?: string;
+  password?: string;
+}
+
 // Mirrors protocol.ApprovalSummary. ApprovalSummary is the display-oriented classification of an action awaiting approval.
 export interface ApprovalSummary {
   toolName?: string;
@@ -303,6 +317,11 @@ export interface CustomModel {
   authMode?: string;
   apiKey?: string;
   apiKeyProtected?: string;
+}
+
+// Mirrors protocol.DeleteVaultEntryRequest. DeleteVaultEntryRequest 按 id 删除一条。
+export interface DeleteVaultEntryRequest {
+  id: string;
 }
 
 // Mirrors protocol.DirectoryAccessChanged. DirectoryAccessChanged invalidates the directory view for one workspace.
@@ -850,10 +869,27 @@ export interface SaveModelContextSettingsRequest {
 
 // Mirrors protocol.SaveSettingsRequest. SaveSettingsRequest 只包含设置页拥有的字段，连接与租户由专用命令管理。
 export interface SaveSettingsRequest {
+  sessionId?: string;
   permissionMode: string;
   harmJudgeModel: string;
   harmJudgeVotes: number;
   skipLogin?: boolean;
+}
+
+// Mirrors protocol.SaveVaultEntryRequest. SaveVaultEntryRequest 新建或更新一条保险箱记录。 Id 为空表示新建；非空表示编辑该 id。 Value 为空且为编辑时表示保留旧密文，不表示清空。 新建时 Value 必填。 Url 必填（展示用）；Name 可空，由服务端从 Url 派生。 EnvKey 可空，空则派生 VAULT_<NAME>。
+export interface SaveVaultEntryRequest {
+  id?: string;
+  name?: string;
+  url: string;
+  username?: string;
+  notes?: string;
+  envKey?: string;
+  value?: string;
+}
+
+// Mirrors protocol.SaveVaultSettingsRequest. SaveVaultSettingsRequest 写入保险箱设置开关。
+export interface SaveVaultSettingsRequest {
+  offerSave: boolean;
 }
 
 // Mirrors protocol.SaveVisionSettingsRequest. SaveVisionSettingsRequest changes only the default destination, not a stale snapshot of the catalog or credentials.
@@ -1096,6 +1132,58 @@ export interface UpdateInfo {
   file: string;
   autoRestart: boolean;
   installHint: string;
+}
+
+// Mirrors protocol.VaultEntryView. VaultEntryView 是保险箱条目的公开投影。 密文只属于本机配置；列表只返回元数据。从未把 value / valueProtected 放进本结构。 无 URL 时 Url 填 Name（展示用），Name 仍供脱敏标记与工具引用。
+export interface VaultEntryView {
+  id: string;
+  name: string;
+  url: string;
+  username?: string;
+  notes?: string;
+  envKey?: string;
+  updatedAt?: string;
+  hasValue: boolean;
+}
+
+// Mirrors protocol.VaultEnvDone. VaultEnvDone 撤回一次请求。
+export interface VaultEnvDone {
+  id: string;
+}
+
+// Mirrors protocol.VaultEnvRequest. VaultEnvRequest 发给前端（无明文）。只注入密码对应的一个环境变量。
+export interface VaultEnvRequest {
+  id: string;
+  sessionId: string;
+  name: string;
+  url?: string;
+  username?: string;
+  envKey: string;
+}
+
+// Mirrors protocol.VaultList. VaultList 是 ListVaultEntries 的返回值。
+export interface VaultList {
+  entries: VaultEntryView[] | null;
+}
+
+// Mirrors protocol.VaultOfferDone. VaultOfferDone 撤回一次请求。
+export interface VaultOfferDone {
+  id: string;
+}
+
+// Mirrors protocol.VaultOfferRequest. VaultOfferRequest 发给前端的确认载荷（从不携带密码明文）。 模型只提供 url/username[/secret]；备注可由用户在弹窗补写。
+export interface VaultOfferRequest {
+  id: string;
+  sessionId: string;
+  url: string;
+  username?: string;
+  needsPassword: boolean;
+}
+
+// Mirrors protocol.VaultSettingsView. VaultSettingsView 是保险箱设置 Tab 的只读视图（无条目密文）。
+export interface VaultSettingsView {
+  offerSave: boolean;
+  secretStorage: SecretStorage;
 }
 
 // Mirrors protocol.VisionSettings. VisionSettings configures the fixed destination for automatic image analysis.

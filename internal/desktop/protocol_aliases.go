@@ -124,6 +124,20 @@ type (
 	CustomModel            = protocol.CustomModel
 	SaveCustomModelRequest = protocol.SaveCustomModelRequest
 
+	// 密码保险箱（本机元数据视图；密文不进 wire）。
+	VaultEntryView           = protocol.VaultEntryView
+	VaultList                = protocol.VaultList
+	VaultSettingsView        = protocol.VaultSettingsView
+	SaveVaultEntryRequest    = protocol.SaveVaultEntryRequest
+	DeleteVaultEntryRequest  = protocol.DeleteVaultEntryRequest
+	SaveVaultSettingsRequest = protocol.SaveVaultSettingsRequest
+	VaultOfferRequest        = protocol.VaultOfferRequest
+	VaultOfferDone           = protocol.VaultOfferDone
+	AnswerVaultOfferRequest  = protocol.AnswerVaultOfferRequest
+	VaultEnvRequest          = protocol.VaultEnvRequest
+	VaultEnvDone             = protocol.VaultEnvDone
+	SecretStorage            = protocol.SecretStorage
+
 	// ChatGPT(Codex)登录。
 	CodexDeviceCode = protocol.CodexDeviceCode
 	CodexStatus     = protocol.CodexStatus
