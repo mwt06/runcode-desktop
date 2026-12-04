@@ -54,7 +54,15 @@ export function toolVerbTarget(t: ToolEvent): { verb: string; target: string } {
       if (parseToolInput(t.data).cached) target += ' · 已有结果'
       break
     case 'open_browser':
+    case 'browser_navigate':
       target = clip(String(o.url ?? ''), 64)
+      break
+    case 'browser_click':
+    case 'browser_type':
+      target = clip(String(o.ref ?? ''), 32)
+      break
+    case 'browser_snapshot':
+      target = ''
       break
     case 'WebFetch':
       try { target = new URL(String(o.url ?? '')).host } catch { target = clip(String(o.url ?? ''), 44) }

@@ -58,8 +58,8 @@
 # 的 InstallDir)。加 --install-scope user 改成装进用户目录、免 UAC。
 #
 # --test 注入 internal/desktop.testBuild 标记(见 internal/desktop/testbuild.go):
-# 设置页出现"上下文审核"开关,可落盘并查看每次发给模型的完整上下文。正式分发包
-# 一律不带 --test。
+# 设置页出现"上下文审核"开关;浏览器自动化默认开启(可用 RUNCODE_BROWSER_AUTO=0 关掉)。
+# 正式分发包一律不带 --test。构建结束捆绑 browser sidecar 到 bin/sidecar。
 #
 # 环境变量(可选,仅 macOS 分发需要):
 #   APPLE_SIGN_ID           代码签名身份,如 "Developer ID Application: Foo (TEAMID)";设了才签名
@@ -98,6 +98,39 @@ DEVTOOLS=0
 # 运行时环境的清单地址(见 internal/desktop/runtimes.go 的 runtimeManifestURL)。
 # 空 = 走 Bridge 的 /api/app/runtimes;给一个带 {platform} 的地址 = 走对象存储上的静态清单。
 RUNTIME_MANIFEST=""
+
+# Bundle Playwright sidecar next to the binary (no-op if source missing).
+bundle_browser_sidecar() {
+  local src dest
+  if ! src="$(cd ../../internal/browserautotool/sidecar && pwd)"; then
+    echo "⚠️  sidecar 源目录不存在，跳过捆绑" >&2
+    return 0
+  fi
+  if [ ! -f "$src/server.mjs" ]; then
+    echo "⚠️  sidecar 缺少 server.mjs，跳过捆绑" >&2
+    return 0
+  fi
+  if [ ! -f "$src/node_modules/playwright/package.json" ] ||
+     { [ ! -f "$src/node_modules/playwright/index.mjs" ] && [ ! -f "$src/node_modules/playwright/index.js" ]; } ||
+     [ ! -f "$src/node_modules/playwright-core/package.json" ]; then
+    echo "▶ sidecar 依赖未安装，执行 npm ci"
+    (cd "$src" && npm ci)
+  fi
+  mkdir -p bin
+  for dest in "bin/sidecar" "bin/${APP_NAME}.app/Contents/MacOS/sidecar"; do
+    case "$dest" in
+      bin/*/Contents/MacOS/sidecar)
+        [ -d "bin/${APP_NAME}.app/Contents/MacOS" ] || continue
+        ;;
+    esac
+    echo "▶ 捆绑浏览器 sidecar → $dest"
+    rm -rf "$dest"
+    mkdir -p "$dest"
+    cp -a "$src/server.mjs" "$src/package.json" "$dest/"
+    [ -f "$src/package-lock.json" ] && cp -a "$src/package-lock.json" "$dest/"
+    cp -a "$src/node_modules" "$dest/"
+  done
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -509,6 +542,7 @@ DESKTOP
     echo "▶ 已出 deb"
   fi
 
+  bundle_browser_sidecar
   restore
   echo "✅ 完成:bin/$APP_NAME"
   for f in bin/*.deb; do
@@ -529,6 +563,8 @@ wails3 task "$TASK" \
   LOCAL_ENGINE="$LOCAL_ENGINE" \
   ${EXTRA_TAGS:+EXTRA_TAGS="$EXTRA_TAGS"} \
   ${SCOPE_ARG:+"$SCOPE_ARG"}
+
+bundle_browser_sidecar
 
 # ---- macOS:签名与公证(都可选,未配置则跳过) ----------------------------------
 # v3 的产物在 bin/ 而不是 v2 的 build/bin/。

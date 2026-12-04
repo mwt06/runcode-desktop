@@ -3,6 +3,7 @@
 // 走的是与输入框内模型选择器同一条 SwitchModel 路径,不需要新建会话;其余字段仍随
 // 「保存设置」一起落盘。判定模型只列平台模型:它是交给引擎的模型 id,自定义档名引擎
 // 认不出。
+import { type ReactNode } from 'react'
 import { Icon } from '@/ui/icons'
 import { Banner } from '@/ui/feedback'
 import { LABEL_CLS, SelectField } from '@/ui/fields'
@@ -19,7 +20,7 @@ const MODE_OPTION_TEXT: Record<string, string> = {
   flight: '飞行（不审计，全部放行）',
 }
 
-export function SessionSection({ currentModel, switchOpts, onSwitchModel, busy, permissionMode, onPermissionMode, harmJudgeModel, onHarmJudgeModel, harmJudgeVotes, onHarmJudgeVotes, modelOpts }: {
+export function SessionSection({ currentModel, switchOpts, onSwitchModel, busy, permissionMode, onPermissionMode, harmJudgeModel, onHarmJudgeModel, harmJudgeVotes, onHarmJudgeVotes, modelOpts, footer }: {
   currentModel: string
   switchOpts: ModelOption[]
   onSwitchModel: (choice: ModelOption) => void
@@ -31,9 +32,10 @@ export function SessionSection({ currentModel, switchOpts, onSwitchModel, busy, 
   harmJudgeVotes: number
   onHarmJudgeVotes: (v: number) => void
   modelOpts: ModelOption[]
+  footer?: ReactNode
 }) {
   return (
-    <Section title="会话">
+    <Section title="会话" footer={footer}>
       <div className={LABEL_CLS}>模型（切换即刻生效，保留当前对话，无需新建会话）
         <ModelSelect
           value={currentModel}

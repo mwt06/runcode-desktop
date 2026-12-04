@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/wt68/runcode/internal/appupdate"
+	"github.com/wt68/runcode/internal/browserautotool"
 	"github.com/wt68/runcode/internal/browsertool"
 	"github.com/wt68/runcode/internal/codexauth"
 	"github.com/wt68/runcode/internal/codexproxy"
@@ -50,6 +51,9 @@ type Dialoger interface {
 	// PickImage opens an image-file dialog and returns the chosen path ("" if the
 	// user cancelled).
 	PickImage(title string) (string, error)
+	// PickDocument opens a common-document file dialog and returns the chosen path
+	// ("" if the user cancelled). Used by file attachments; not for Markdown/skill import.
+	PickDocument(title string) (string, error)
 }
 
 // Quitter 退出整个应用。与 Dialoger 同一个模式：退出是 Wails 那一侧的事，而
@@ -81,11 +85,12 @@ type sessionEntry struct {
 	// Go 的 map 遍历是随机的,每次回读列表都会换一个顺序,界面上的行于是自己在跳。
 	// 用户点一行、列表重排、再点同一个位置就点到了别人身上——这类"点错了会话"的
 	// 事故没有任何报错,只有一次不可撤销的后果(比如关掉一条正在跑的会话)。
-	seq       int64
-	workspace string
-	emit      func(event string, payload any)
-	edits     *editStore
-	plans     *planStore
+	seq        int64
+	generation string // host.SessionContext.Generation — browser auto key with id
+	workspace  string
+	emit       func(event string, payload any)
+	edits      *editStore
+	plans      *planStore
 
 	// turnActive mirrors whether this session has a turn in flight (set on
 	// submit, cleared when the sink adapter observes turn:end / turn:error).
@@ -161,6 +166,9 @@ type App struct {
 	askpass    *askpassBroker
 	askpassSrv atomic.Pointer[askpassServer]
 
+	// browserAuto owns isolated Playwright sidecars per sessionId+generation.
+	browserAuto *browserAutoRegistry
+
 	exit exitState
 
 	// rec 是录音纪要的状态（一次只允许一场）。它自带锁，与 mu / startMu
@@ -223,6 +231,10 @@ type App struct {
 	// previews 是工作区 → 预览服务器的表(见 preview.go)。按**工作区**共享而不是
 	// 按会话:同一目录的多个会话用同一台服务器,引用计数归零才停。
 	previews map[string]*previewRef
+	// pendingGeneration parks host.SessionContext.Generation while Create is in
+	// flight so browser auto Close can match the same id+generation pair.
+	pendingGeneration string
+	pendingSessionID  string
 	// pendingEdits parks the session's edit store while its Create is in flight;
 	// on success it is promoted onto the session's entry (see sessionEntry.edits).
 	pendingEdits *editStore
@@ -656,9 +668,13 @@ var hostToolClasses = func() map[string]permissions.ToolClass {
 		plantool.Name:       permissions.ClassReadOnly,
 		previewtool.Name:    permissions.ClassReadOnly,
 		officetool.Name:     permissions.ClassReadOnly,
-		runtimetool.Name:    permissions.ClassMutating,
-		browsertool.Name:    permissions.ClassMutating,
-		imageinput.ToolName: permissions.ClassReadOnly,
+		runtimetool.Name:             permissions.ClassMutating,
+		browsertool.Name:             permissions.ClassMutating,
+		browserautotool.NameNavigate: permissions.ClassMutating,
+		browserautotool.NameSnapshot: permissions.ClassMutating,
+		browserautotool.NameClick:     permissions.ClassMutating,
+		browserautotool.NameType:      permissions.ClassMutating,
+		imageinput.ToolName:          permissions.ClassReadOnly,
 	}
 	for name, class := range oaToolClasses {
 		m[name] = class
@@ -740,7 +756,7 @@ func (a *App) configureSession(sctx host.SessionContext, cfg *engine.Config, opt
 		// runtimeResolver 只做展示：给 install_runtime 的审批弹窗配一句"装的是什么、
 		// 多大、装到哪"（见 runtimetool.go）。
 		Resolver: privilegeResolver{inner: runtimeResolver{
-			inner: browserResolver{inner: fileReadResolver{inner: permissions.WithToolClasses(nil, hostToolClasses)}},
+			inner: browserAutoResolver{inner: browserResolver{inner: fileReadResolver{inner: permissions.WithToolClasses(nil, hostToolClasses)}}},
 			rt:    a.rt,
 			trust: a.ensureRuntimeTrust,
 		}},
@@ -805,6 +821,7 @@ func (a *App) configureSession(sctx host.SessionContext, cfg *engine.Config, opt
 	// Browser navigation is a user-visible external action, not a read-only preview.
 	opts.ExtraTools = append(opts.ExtraTools, browsertool.New(openBrowserContext))
 	appendSystemPrompt(cfg, localBrowserPrompt)
+	a.registerBrowserAutoTools(sctx.ID, sctx.Generation, cfg, opts)
 	// The desktop's Skill tool discloses exactly what the engine's does and
 	// additionally announces each load, so the chat can show which skill the model
 	// picked up and what it is for. Which skills exist stays the engine's business
@@ -857,6 +874,8 @@ func (a *App) configureSession(sctx host.SessionContext, cfg *engine.Config, opt
 	a.pendingEdits = edits
 	a.pendingPlans = plans
 	a.pendingEmit = sctx.Emit
+	a.pendingGeneration = sctx.Generation
+	a.pendingSessionID = sctx.ID
 	a.mu.Unlock()
 }
 
@@ -1052,9 +1071,12 @@ func (a *App) buildSessionResolvedHeld(ctx context.Context, cfg engine.Config, p
 	}
 	a.mu.Lock()
 	pendingEdits, pendingPlans, pendingEmit := a.pendingEdits, a.pendingPlans, a.pendingEmit
-	a.pendingEdits, a.pendingPlans, a.pendingEmit = nil, nil, nil
+	pendingGeneration := a.pendingGeneration
+	pendingSessionID := a.pendingSessionID
+	a.pendingEdits, a.pendingPlans, a.pendingEmit, a.pendingGeneration, a.pendingSessionID = nil, nil, nil, "", ""
 	if err != nil {
 		a.mu.Unlock()
+		a.closeBrowserAuto(pendingSessionID, pendingGeneration)
 		return SessionInfo{}, err
 	}
 	// 上一个会话的条目在这里退场:「关闭后仍可复审」到此为止——既有注释里那句
@@ -1063,6 +1085,7 @@ func (a *App) buildSessionResolvedHeld(ctx context.Context, cfg engine.Config, p
 	// 登记顺带把 focused 与 workspace 一起切到新会话(见 focusLocked)。
 	a.registerSessionModeLocked(id, cfg.CWD, pendingEdits, pendingPlans, pendingEmit, focus)
 	entry := a.entryLocked(id)
+	entry.generation = pendingGeneration
 	entry.connectionConfig, entry.passport, entry.tenantID = cfg, passport, strings.TrimSpace(tenantID)
 	entry.modelRef = modelRef
 	// 锁跟着会话进内存:此后闸门、模型切换拦截、出网工具封锁读的都是这一份。
@@ -1126,6 +1149,7 @@ func (a *App) closeEntryHeld(ctx context.Context, e *sessionEntry, drop bool) er
 	}
 	a.mu.Lock()
 	id := ""
+	generation := e.generation
 	if !e.closed {
 		id = e.id
 	}
@@ -1135,6 +1159,7 @@ func (a *App) closeEntryHeld(ctx context.Context, e *sessionEntry, drop bool) er
 			return fmt.Errorf("关闭会话失败，可重试: %w", err)
 		}
 	}
+	a.closeBrowserAuto(e.id, generation)
 	a.mu.Lock()
 	e.closed = true
 	e.turnActive = false

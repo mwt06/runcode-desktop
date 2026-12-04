@@ -1,0 +1,17 @@
+{
+  "name": "runcode-browser-sidecar",
+  "private": true,
+  "version": "0.1.0",
+  "description": "JSONL Playwright sidecar for desktop browser_* tools",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright": "1.57.0"
+  }
+}

@@ -30,6 +30,10 @@ export const BUILTIN_TOOLS: Record<string, BuiltinTool> = {
   AskUser: { label: '询问用户', desc: '向用户提问并停下等待回复，用于需要用户决策或缺少关键信息时。' },
   analyze_image: { verb: '识别图片', label: '图片识别', desc: '仅文本模型使用设置中的识图模型分析已授权图片；不改变主模型。' },
   open_browser: { verb: '打开浏览器', label: '打开本地网页', desc: '经批准在系统浏览器打开本机的确认页或预览页；不会代你点击或确认(仅桌面版)。' },
+  browser_navigate: { verb: '浏览器跳转', label: '浏览器跳转', desc: '在隔离浏览器打开合法 HTTP(S)（非系统浏览器，仅桌面）。' },
+  browser_snapshot: { verb: '页面快照', label: '页面快照', desc: '获取可交互节点与 ref，供后续点击/输入（仅桌面）。' },
+  browser_click: { verb: '点击元素', label: '点击页面元素', desc: '按 snapshot 的 ref 点击；拒绝文件选择控件（仅桌面）。' },
+  browser_type: { verb: '输入文本', label: '向页面输入', desc: '按 ref 输入文本；拒绝密码/文件控件，不回显明文（仅桌面）。' },
   open_preview: { verb: '预览', label: '预览产物', desc: '在桌面预览面板打开工作区文件(仅桌面版)。' },
   ReadOffice: { verb: '读取文档', label: '读取 Office 文档', desc: '把 .docx/.xlsx/.pptx 读成结构化文本(文字、字体、格式、版式)，按页返回，长文档可续读(仅桌面版)。' },
   // plan_write 有意不给 verb：它不出现在工具行里，产出直接进计划模式的阶段进度条与
