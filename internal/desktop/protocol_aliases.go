@@ -146,4 +146,7 @@ type (
 
 	// Context audit (测试版专属).
 	ContextAuditInfo = protocol.ContextAuditInfo
+
+	// 宿主窗口能力。
+	WindowCapabilitiesView = protocol.WindowCapabilitiesView
 )

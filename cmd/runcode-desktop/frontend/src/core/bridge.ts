@@ -150,6 +150,9 @@ export {
   focusSession,
   listSessionFiles, openArtifact, releaseArtifact, listDirectoryAccess, grantDirectoryAccess, revokeDirectoryAccess,
   closeSession,
+  closeMainWindow,
+  requestAppExit,
+  getWindowCapabilities,
   openExternal,
   passportCancelLogin,
   passportLogin,
@@ -355,3 +358,11 @@ function base64(bytes: Uint8Array): string {
   }
   return btoa(binary)
 }
+
+// ---- 用量统计（USAGE-001）：只读查询，类型与命令都来自生成协议 ------------------
+export type {
+  UsageQuery, UsageEffectiveRange, ResolvedUsageQuery, UsageRequestsQuery, UsageDimensionsQuery,
+  UsageQuality, UsageTotals, UsageBucket, UsageCapabilities, UsageCoverageGap, UsageOverview,
+  UsageRowQuality, UsageRequestRow, UsageRequestsPage, UsageDimensionRow, UsageDimensionsPage,
+} from './protocol/types'
+export { getUsageOverview, getUsageRequests, getUsageDimensions, getLocalUsageTenants, resetLocalUsageStore } from './protocol/commands'

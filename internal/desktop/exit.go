@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -15,6 +16,7 @@ const ExitTimeout = 20 * time.Second
 // in-app quit, SIGTERM, update install) shares the same result.
 type exitState struct {
 	once     sync.Once
+	closing  atomic.Bool
 	done     chan struct{}
 	deadline time.Time
 }
@@ -24,10 +26,11 @@ type exitState struct {
 // another exit path, wait on the same run and the same deadline instead of
 // starting a second run or granting it a fresh limit.
 //
-// The recorder and the sessions are independent, so they stop concurrently:
-// serially their two 15 s limits would add up.
+// Recorder cleanup runs concurrently with sessions. Usage stays available for
+// the sessions' final writes and closes only after every session has finished.
 func (a *App) PrepareExit(limit time.Duration) bool {
 	a.exit.once.Do(func() {
+		a.exit.closing.Store(true)
 		a.exit.done = make(chan struct{})
 		a.exit.deadline = time.Now().Add(limit)
 		go func() {
@@ -38,10 +41,14 @@ func (a *App) PrepareExit(limit time.Duration) bool {
 				defer wg.Done()
 				a.Shutdown()
 			}()
-			if err := a.CloseAllSessions(); err != nil {
+			err := a.CloseAllSessions()
+			if err != nil {
 				debugLog("exit: close sessions: %v", err)
 			}
 			wg.Wait()
+			if err == nil {
+				a.closeLocalUsage()
+			}
 		}()
 	})
 	timer := time.NewTimer(time.Until(a.exit.deadline))

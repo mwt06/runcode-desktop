@@ -5,7 +5,7 @@
 // Regenerate with: go run ./tools/protogen
 
 import { Call } from '@wailsio/runtime';
-import type { AgentList, AgentSaveRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CompactResult, ContextAuditInfo, CustomModel, DirectoryAccessRequest, DirectoryAccessView, EditDiff, EditRecord, Info, MCPServerInfo, MCPServerInput, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, ToolInfo, UpdateInfo, VisionSettings } from './types';
+import type { AgentList, AgentSaveRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CompactResult, ContextAuditInfo, CustomModel, DirectoryAccessRequest, DirectoryAccessView, EditDiff, EditRecord, Info, MCPServerInfo, MCPServerInput, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, ToolInfo, UpdateInfo, UsageDimensionsPage, UsageDimensionsQuery, UsageOverview, UsageQuery, UsageRequestsPage, UsageRequestsQuery, VisionSettings, WindowCapabilitiesView } from './types';
 
 // APP 是 desktop.App 在 Wails v3 绑定表里的全限定名。v3 按
 // "<包路径>.<类型>.<方法>" 定位方法(pkg/application/bindings.go 的 fqn)。
@@ -71,6 +71,12 @@ export function checkUpdate(): Promise<UpdateInfo> {
 // kind: trigger
 export function closeAllSessions(): Promise<void> {
   return call<void>('CloseAllSessions');
+}
+
+// CloseMainWindow asks the native host to hide or exit the main window.
+// kind: trigger
+export function closeMainWindow(): Promise<void> {
+  return call<void>('CloseMainWindow');
 }
 
 // CloseSession 关掉一条会话（空串 = 聚焦的那条）。 与替换式打开时的关闭不同：那时条目要留着（界面上旧对话还在，「已编辑」卡片 得能继续复审）；用户主动关掉一条会话时它从界面上整个消失，条目一并移除， 聚焦顺势落到还开着的另一条上。
@@ -187,6 +193,12 @@ export function forkQuestion(ref: QuestionReference): Promise<ResumedSession> {
   return call<ResumedSession>('ForkQuestion', ref);
 }
 
+// GetLocalUsageTenants 只读本机 SQLite 中当前账号与 Bridge 关联过的历史租户， 并补上当前活动／会话租户（即使尚无采集记录），方便直接查看本机空统计。 它不访问 Bridge，也不切换聊天会话当前租户。
+// kind: query
+export function getLocalUsageTenants(): Promise<PassportTenant[] | null> {
+  return call<PassportTenant[] | null>('GetLocalUsageTenants');
+}
+
 // GetModelContextSettings reads defaults and local overrides for one model.
 // kind: query
 export function getModelContextSettings(ref: ModelReference): Promise<ModelContextView> {
@@ -205,10 +217,34 @@ export function getQuestion(ref: QuestionReference): Promise<QuestionDraft> {
   return call<QuestionDraft>('GetQuestion', ref);
 }
 
+// GetUsageDimensions 返回本机已采集的平台模型维度；供应商维度首期不提供。
+// kind: query
+export function getUsageDimensions(req: UsageDimensionsQuery): Promise<UsageDimensionsPage> {
+  return call<UsageDimensionsPage>('GetUsageDimensions', req);
+}
+
+// GetUsageOverview 返回当前登录账号与租户的本机汇总。
+// kind: query
+export function getUsageOverview(req: UsageQuery): Promise<UsageOverview> {
+  return call<UsageOverview>('GetUsageOverview', req);
+}
+
+// GetUsageRequests 返回固定本机快照中的一页调用记录。
+// kind: query
+export function getUsageRequests(req: UsageRequestsQuery): Promise<UsageRequestsPage> {
+  return call<UsageRequestsPage>('GetUsageRequests', req);
+}
+
 // GetVisionSettings returns credential-free image routing preferences.
 // kind: query
 export function getVisionSettings(): Promise<VisionSettings> {
   return call<VisionSettings>('GetVisionSettings');
+}
+
+// GetWindowCapabilities 只读已安装的窗口宿主；不查任务库。
+// kind: query
+export function getWindowCapabilities(): Promise<WindowCapabilitiesView> {
+  return call<WindowCapabilitiesView>('GetWindowCapabilities');
 }
 
 // GrantDirectoryAccess grants the explicitly selected directory and scope.
@@ -529,10 +565,22 @@ export function renderOfficePDF(reference: string): Promise<string> {
   return call<string>('RenderOfficePDF', reference);
 }
 
+// RequestAppExit asks the native host to quit after confirmation.
+// kind: trigger
+export function requestAppExit(): Promise<void> {
+  return call<void>('RequestAppExit');
+}
+
 // Reset clears the in-memory working history (the on-disk log is untouched).
 // kind: trigger
 export function reset(sessionID: string): Promise<void> {
   return call<void>('Reset', sessionID);
+}
+
+// ResetLocalUsageStore archives the unreadable database and opens a fresh one.
+// kind: trigger
+export function resetLocalUsageStore(): Promise<void> {
+  return call<void>('ResetLocalUsageStore');
 }
 
 // ResolveArtifactPath returns the authorized source path for the UI copy action.
