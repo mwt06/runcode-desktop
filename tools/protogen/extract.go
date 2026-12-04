@@ -84,9 +84,11 @@ var eventPayloads = map[string]string{
 // 里删掉**,否则 extractCommands 的交叉核对会把它判成 orphaned(登记了却没有对应方法)。
 // 这个连带关系是故意的:排除一个命令是件需要两处都点头的事。
 var excludedMethods = map[string]bool{
+	"PrepareExit": true, // native exit cleanup; time.Duration is not a wire parameter
 	"SetCapturer": true, // installs the system audio capturer; called by the Wails shell, never the frontend
 	"SetDialoger": true, // installs the native file-dialog provider; called by the Wails shell, never the frontend
 	"SetQuitter":  true, // installs the app-quit provider (版本更新装完要退出); called by the Wails shell, never the frontend
+	"PrepareExit": true, // once-per-run exit cleanup with a Duration budget; called by the Wails shell, never the frontend
 	"Shutdown":    true, // once-per-run teardown; called by the Wails shell from OnShutdown, never the frontend
 	"Startup":     true, // once-per-run background work; called by the Wails shell from OnStartup, never the frontend
 }
@@ -128,6 +130,15 @@ var fieldTypeOverrides = map[string]map[string]string{
 	// 运行时环境那一节同理：每行按 stage 分支渲染，收窄成联合之后，新加一个阶段
 	// 却忘了画它就是编译错误，而不是一片安静的空白。
 	"RuntimePack": {"id": "RuntimePackId", "stage": "RuntimeStage"},
+	"SaveMemoryRequest": {"scope": "MemoryScope"},
+	"PersonalizationSettings": {
+		"style":         "PersonalizationStyle",
+		"friendliness":  "PersonalizationLevel",
+		"enthusiasm":    "PersonalizationLevel",
+		"emoji":         "PersonalizationLevel",
+		"visualization": "PersonalizationLevel",
+		"headingsLists": "PersonalizationLevel",
+	},
 }
 
 // constGroupSpec describes one Go constant-prefix group emitted as a TS const
@@ -209,6 +220,21 @@ var constGroupSpecs = []constGroupSpec{
 		goPrefix: "RuntimeStage", constName: "RuntimeStages", unionName: "RuntimeStage", open: false,
 		doc:      "Install stages of one managed runtime pack; the values of RuntimePack.stage.",
 		unionDoc: "RuntimeStage is the closed set of install stages — the shell drives this pipeline itself, so an unknown value is a bug, not a newer peer.",
+	},
+	{
+		goPrefix: "MemoryScope", constName: "MemoryScopes", unionName: "MemoryScope", open: false,
+		doc:      "Scopes for agent memory.md (user-global vs project-local).",
+		unionDoc: "MemoryScope is the closed set of memory scopes — unknown values are a client bug.",
+	},
+	{
+		goPrefix: "PersonalizationStyle", constName: "PersonalizationStyles", unionName: "PersonalizationStyle", open: false,
+		doc:      "Reply-style presets persisted in personalization settings.",
+		unionDoc: "PersonalizationStyle is the closed set of reply-style presets.",
+	},
+	{
+		goPrefix: "PersonalizationLevel", constName: "PersonalizationLevels", unionName: "PersonalizationLevel", open: false,
+		doc:      "Intensity values for adjustable personalization dimensions.",
+		unionDoc: "PersonalizationLevel is the closed set of personalization intensity values.",
 	},
 }
 

@@ -60,6 +60,30 @@ func TestIsStringEncodable(t *testing.T) {
 	}
 }
 
+func TestPersonalizationSettingsFieldsUseGeneratedUnions(t *testing.T) {
+	mapper := &typeMapper{protocolPaths: map[string]bool{}}
+	cases := []struct {
+		jsonName string
+		want     string
+	}{
+		{"style", "PersonalizationStyle"},
+		{"friendliness", "PersonalizationLevel"},
+		{"enthusiasm", "PersonalizationLevel"},
+		{"emoji", "PersonalizationLevel"},
+		{"visualization", "PersonalizationLevel"},
+		{"headingsLists", "PersonalizationLevel"},
+	}
+	for _, c := range cases {
+		got, err := fieldTSType("PersonalizationSettings", c.jsonName, types.Typ[types.String], false, mapper)
+		if err != nil {
+			t.Fatalf("fieldTSType(%q) error = %v", c.jsonName, err)
+		}
+		if got != c.want {
+			t.Errorf("fieldTSType(%q) = %q, want %q", c.jsonName, got, c.want)
+		}
+	}
+}
+
 // 未分组常量的豁免按声明类型判断：CommandKind 是传输元数据（kinds 走命令表的
 // 同步校验），未命名/基础类型的字符串常量不豁免——它们要么进组要么报错（审核问题 #10）。
 func TestConstTypeNameForExemption(t *testing.T) {
@@ -90,6 +114,8 @@ func TestMatchGroupLongestPrefix(t *testing.T) {
 		{"EventTurnEnd", "Event"},
 		{"DecisionAllow", "Decision"},
 		{"ErrCodeBusy", "ErrCode"},
+		{"PersonalizationStyleDefault", "PersonalizationStyle"},
+		{"PersonalizationLevelEnhanced", "PersonalizationLevel"},
 		{"CommandQuery", ""},
 	}
 	for _, c := range cases {

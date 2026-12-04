@@ -9,10 +9,23 @@ type ProjectContextInfo struct {
 	Exists  bool   `json:"exists"`  // whether the file exists on disk
 }
 
-// MemoryInfo is the agent's persistent memory, split by scope. It is read-only
-// here — the agent writes it via its memory tool; this surface lets the user see
-// what it has remembered.
+// MemoryInfo is the agent's persistent memory, split by scope.
+// The agent writes via Remember; the desktop also lets the user edit/delete entries.
 type MemoryInfo struct {
 	User    []string `json:"user"`
 	Project []string `json:"project"`
+}
+
+// MemoryScope is user vs project memory.md.
+type MemoryScope string
+
+const (
+	MemoryScopeUser    MemoryScope = "user"
+	MemoryScopeProject MemoryScope = "project"
+)
+
+// SaveMemoryRequest replaces one scope's entry list (edit/delete from the memory page).
+type SaveMemoryRequest struct {
+	Scope   MemoryScope `json:"scope"`
+	Entries []string    `json:"entries"`
 }

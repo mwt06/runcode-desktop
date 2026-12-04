@@ -127,8 +127,8 @@ github.com/xuri/excelize/v2 v2.11.0 h1:HxaEFl6sRN2+8J5a8HaKq+0M4FsjBGMnWWtjOCPSG
 github.com/xuri/excelize/v2 v2.11.0/go.mod h1:jxFLbzaIwGQ5ufFNvYfUOHqXhfPaNmP14KWfmNz2Uak=
 github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9 h1:+C0TIdyyYmzadGaL/HBLbf3WdLgC29pgyhTjAT/0nuE=
 github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9/go.mod h1:WwHg+CVyzlv/TX9xqBFXEZAuxOPxn2k1GNHwG41IIUQ=
-gitlab.ouc-online.com.cn/aibase/agentloop v0.16.0 h1:bNqwPt5E3Ufeq48fUg8I74rk50GksGv63XdiqDIm5W8=
-gitlab.ouc-online.com.cn/aibase/agentloop v0.16.0/go.mod h1:vkN46KJIHwJqbTENgRiVYHzBcG67KCmPQxI1TCm1jAs=
+gitlab.ouc-online.com.cn/aibase/agentloop v0.16.1 h1:GkUExYH9O/pUxqdHF0alXxtLsmvkkMlq3VHSIWyo7rc=
+gitlab.ouc-online.com.cn/aibase/agentloop v0.16.1/go.mod h1:vkN46KJIHwJqbTENgRiVYHzBcG67KCmPQxI1TCm1jAs=
 golang.org/x/crypto v0.53.0 h1:QZ4Muo8THX6CizN2vPPd5fBGHyogrdK9fG4wLPFUsto=
 golang.org/x/crypto v0.53.0/go.mod h1:DNLU434OwVakk9PzuwV8w62mAJpRJL3vsgcfp4Qnsio=
 golang.org/x/image v0.41.0 h1:8wS72eGJMJaBxK6okTzd4WaXumUlTVlb753MlsSvTCo=

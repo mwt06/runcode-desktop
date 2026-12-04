@@ -65,6 +65,9 @@ type (
 	ModelContextOverride            = protocol.ModelContextOverride
 	ModelContextView                = protocol.ModelContextView
 	SaveModelContextSettingsRequest = protocol.SaveModelContextSettingsRequest
+	PersonalizationStyle            = protocol.PersonalizationStyle
+	PersonalizationLevel            = protocol.PersonalizationLevel
+	PersonalizationSettings         = protocol.PersonalizationSettings
 	QuestionReference               = protocol.QuestionReference
 	QuestionImage                   = protocol.QuestionImage
 	QuestionDraft                   = protocol.QuestionDraft
@@ -143,7 +146,30 @@ type (
 	// Project context & memory.
 	ProjectContextInfo = protocol.ProjectContextInfo
 	MemoryInfo         = protocol.MemoryInfo
+	MemoryScope        = protocol.MemoryScope
+	SaveMemoryRequest  = protocol.SaveMemoryRequest
 
 	// Context audit (测试版专属).
 	ContextAuditInfo = protocol.ContextAuditInfo
+)
+
+const (
+	MemoryScopeUser    = protocol.MemoryScopeUser
+	MemoryScopeProject = protocol.MemoryScopeProject
+)
+
+const (
+	PersonalizationStyleDefault      = protocol.PersonalizationStyleDefault
+	PersonalizationStyleProfessional = protocol.PersonalizationStyleProfessional
+	PersonalizationStyleFriendly     = protocol.PersonalizationStyleFriendly
+	PersonalizationStyleDirect       = protocol.PersonalizationStyleDirect
+	PersonalizationStyleImaginative  = protocol.PersonalizationStyleImaginative
+	PersonalizationStyleEfficient    = protocol.PersonalizationStyleEfficient
+	PersonalizationStyleSarcastic    = protocol.PersonalizationStyleSarcastic
+)
+
+const (
+	PersonalizationLevelReduced  = protocol.PersonalizationLevelReduced
+	PersonalizationLevelDefault  = protocol.PersonalizationLevelDefault
+	PersonalizationLevelEnhanced = protocol.PersonalizationLevelEnhanced
 )

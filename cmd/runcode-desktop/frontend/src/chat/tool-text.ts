@@ -130,11 +130,49 @@ const FAIL: Record<string, string> = {
 }
 
 export function failText(t: ToolEvent): string {
-  const m = t.message ?? ''
+  const raw = t.message ?? ''
+  const m = t.toolName === 'Remember' && raw ? rememberDisplayText(raw) : raw
   if (m.startsWith('denied:')) {
     return DENY_REASON[m.slice('denied:'.length)] ?? '权限被拒绝'
   }
   return FAIL[m] ?? (m || '失败')
+}
+
+// rememberDisplayText keeps engine-owned Remember results out of the UI. The
+// dependency must remain unchanged, so its English result vocabulary is mapped
+// at this desktop boundary instead.
+export function rememberDisplayText(text: string): string {
+  const exact: Record<string, string> = {
+    'Saved to project memory.': '保存到当前工作区个性化。',
+    'Saved to user memory.': '保存到全局个性化。',
+    'Already in project memory; not added again.': '已在当前工作区个性化中；未重复添加。',
+    'Already in user memory; not added again.': '已在全局个性化中；未重复添加。',
+    'Remember requires a non-empty "fact"': '个性化内容不能为空。',
+  }
+  const trimmed = text.trim()
+  if (exact[trimmed]) return exact[trimmed]
+
+  const unavailable = trimmed.match(
+    /^cannot save to (project|user) memory: it is not available in this environment$/i,
+  )
+  if (unavailable) {
+    return unavailable[1].toLowerCase() === 'project'
+      ? '当前工作区个性化在此环境中不可用。'
+      : '全局个性化在此环境中不可用。'
+  }
+  if (/^invalid Remember input:/i.test(trimmed)) {
+    return '保存个性化内容失败：入参格式无效。'
+  }
+  if (/^invalid scope .*; use "project" or "user"$/i.test(trimmed)) {
+    return '保存个性化内容失败：范围无效，请使用“当前工作区个性化”或“全局个性化”。'
+  }
+  const failed = trimmed.match(/^failed to save memory:\s*(.*)$/i)
+  if (failed) return `保存个性化内容失败：${failed[1] || '未知错误'}`
+
+  return text
+    .replace(/\bproject memory\b/gi, '当前工作区个性化')
+    .replace(/\buser memory\b/gi, '全局个性化')
+    .replace(/\bmemory\b/gi, '个性化内容')
 }
 
 // lineClass styles one line of a tool's captured output by its stream.

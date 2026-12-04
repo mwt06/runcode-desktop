@@ -51,6 +51,18 @@ const (
 	privilegeArmWindow = 10 * time.Minute
 )
 
+// privilegePrompt 告诉模型 sudo 能用、以及它的代价。只陈述事实，不下禁令：模型自己
+// 判断值不值得为这件事打扰用户两次。
+func privilegePrompt() string {
+	return "## Administrator (sudo) commands\n\n" +
+		"This reflects the current state of this app and supersedes older notes (for example in saved personalization content) saying sudo is refused. " +
+		"`sudo` works in this app, but every sudo command is shown to the user for approval, " +
+		"and the user then types their system password in a dialog — the password never reaches you. " +
+		"Each sudo command interrupts the user twice, so use it only when a task genuinely needs system-level changes " +
+		"(for example installing a system package). Commands that delete files or write to disks " +
+		"(rm, dd, mkfs, …) are refused under sudo, as are pkexec, su and doas.\n"
+}
+
 // sudoDeniedTokens 是 sudo 行里一出现就整行拒绝的命令。逐字匹配（去掉引号、括号与
 // 路径前缀），宁可偶尔误拒，也不去做一个会漏的完整 shell 解析——这与引擎
 // containsDangerousToken 的取舍一致。

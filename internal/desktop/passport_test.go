@@ -8,27 +8,46 @@ import (
 )
 
 func TestPassportConfigDefaultsAndEnvOverride(t *testing.T) {
-	t.Setenv("RUNCODE_PASSPORT_AUTHORITY", "")
-	t.Setenv("RUNCODE_PASSPORT_CLIENT_ID", "")
-	t.Setenv("RUNCODE_BRIDGE_BASE_URL", "")
-	cfg := passportConfig()
-	if cfg.Authority != "https://passport-ai.ouchn.edu.cn" {
-		t.Fatalf("authority = %q", cfg.Authority)
-	}
-	if cfg.ClientID != "runcode-desktop" {
-		t.Fatalf("clientID = %q", cfg.ClientID)
-	}
-	if cfg.BridgeBaseURL != "https://bridge-aibase.ouc-online.com.cn" {
-		t.Fatalf("bridge = %q", cfg.BridgeBaseURL)
-	}
-	if cfg.RedirectURI != "https://bridge-aibase.ouc-online.com.cn/oauth/callback" {
-		t.Fatalf("redirect = %q", cfg.RedirectURI)
+	const prodBridge = "https://bridge-aibase.ouc-online.com.cn"
+	const prodCallback = prodBridge + "/oauth/callback"
+
+	cases := []struct {
+		name       string
+		bridge     string
+		redirect   string
+		wantBridge string
+		wantRedir  string
+	}{
+		{name: "defaults", bridge: "", redirect: "", wantBridge: prodBridge, wantRedir: prodCallback},
+		{name: "production override", bridge: "https://bridge.example/", redirect: "", wantBridge: "https://bridge.example", wantRedir: "https://bridge.example/oauth/callback"},
+		{name: "loopback localhost keeps prod callback", bridge: "http://localhost:8199", redirect: "", wantBridge: "http://localhost:8199", wantRedir: prodCallback},
+		{name: "loopback 127.0.0.1 keeps prod callback", bridge: "http://127.0.0.1:8199", redirect: "", wantBridge: "http://127.0.0.1:8199", wantRedir: prodCallback},
+		{name: "loopback ::1 keeps prod callback", bridge: "http://[::1]:8199", redirect: "", wantBridge: "http://[::1]:8199", wantRedir: prodCallback},
+		{name: "explicit redirect wins over loopback default", bridge: "http://localhost:8199", redirect: "https://bridge.example/oauth/callback", wantBridge: "http://localhost:8199", wantRedir: "https://bridge.example/oauth/callback"},
 	}
 
-	t.Setenv("RUNCODE_BRIDGE_BASE_URL", "https://bridge.example/")
-	cfg = passportConfig()
-	if cfg.BridgeBaseURL != "https://bridge.example" || cfg.RedirectURI != "https://bridge.example/oauth/callback" {
-		t.Fatalf("override: %+v", cfg)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("RUNCODE_PASSPORT_AUTHORITY", "")
+			t.Setenv("RUNCODE_PASSPORT_CLIENT_ID", "")
+			t.Setenv("RUNCODE_BRIDGE_BASE_URL", tc.bridge)
+			t.Setenv("RUNCODE_PASSPORT_REDIRECT_URI", tc.redirect)
+			cfg := passportConfig()
+			if tc.name == "defaults" {
+				if cfg.Authority != "https://passport-ai.ouchn.edu.cn" {
+					t.Fatalf("authority = %q", cfg.Authority)
+				}
+				if cfg.ClientID != "runcode-desktop" {
+					t.Fatalf("clientID = %q", cfg.ClientID)
+				}
+			}
+			if cfg.BridgeBaseURL != tc.wantBridge {
+				t.Fatalf("bridge = %q, want %q", cfg.BridgeBaseURL, tc.wantBridge)
+			}
+			if cfg.RedirectURI != tc.wantRedir {
+				t.Fatalf("redirect = %q, want %q", cfg.RedirectURI, tc.wantRedir)
+			}
+		})
 	}
 }
 

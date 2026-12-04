@@ -7,6 +7,7 @@ type desktopConfig struct {
 	ModelContexts   []protocol.ModelContextPreference `json:"modelContexts,omitempty"`
 	Vision          protocol.VisionSettings           `json:"vision,omitempty"`
 	VisionRevision  uint64                            `json:"visionRevision,omitempty"`
+	Personalization *PersonalizationSettings          `json:"personalization,omitempty"`
 	CWD             string                            `json:"cwd"`
 	Provider        string                            `json:"provider"`
 	Model           string                            `json:"model"`

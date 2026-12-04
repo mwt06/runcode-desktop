@@ -73,6 +73,7 @@ export const ErrCodes = {
   NoSession: 'no_session',
   NotFound: 'not_found',
   NotLoggedIn: 'not_logged_in',
+  SettingsApplyFailed: 'settings_apply_failed',
   Unavailable: 'unavailable',
 } as const;
 
@@ -152,6 +153,39 @@ export const RuntimeStages = {
 
 // RuntimeStage is the closed set of install stages — the shell drives this pipeline itself, so an unknown value is a bug, not a newer peer.
 export type RuntimeStage = (typeof RuntimeStages)[keyof typeof RuntimeStages];
+
+// Mirrors the protocol.MemoryScope* constants. Scopes for agent memory.md (user-global vs project-local).
+export const MemoryScopes = {
+  Project: 'project',
+  User: 'user',
+} as const;
+
+// MemoryScope is the closed set of memory scopes — unknown values are a client bug.
+export type MemoryScope = (typeof MemoryScopes)[keyof typeof MemoryScopes];
+
+// Mirrors the protocol.PersonalizationStyle* constants. Reply-style presets persisted in personalization settings.
+export const PersonalizationStyles = {
+  Default: 'default',
+  Direct: 'direct',
+  Efficient: 'efficient',
+  Friendly: 'friendly',
+  Imaginative: 'imaginative',
+  Professional: 'professional',
+  Sarcastic: 'sarcastic',
+} as const;
+
+// PersonalizationStyle is the closed set of reply-style presets.
+export type PersonalizationStyle = (typeof PersonalizationStyles)[keyof typeof PersonalizationStyles];
+
+// Mirrors the protocol.PersonalizationLevel* constants. Intensity values for adjustable personalization dimensions.
+export const PersonalizationLevels = {
+  Default: 'default',
+  Enhanced: 'enhanced',
+  Reduced: 'reduced',
+} as const;
+
+// PersonalizationLevel is the closed set of personalization intensity values.
+export type PersonalizationLevel = (typeof PersonalizationLevels)[keyof typeof PersonalizationLevels];
 
 // Mirrors protocol.AgentInfo. AgentInfo is one sub-agent for the UI's sub-agent manager.
 export interface AgentInfo {
@@ -564,6 +598,16 @@ export interface PermissionRequest {
   allowedDecisions?: string[] | null;
 }
 
+// Mirrors protocol.PersonalizationSettings. PersonalizationSettings controls reply style and formatting preferences.
+export interface PersonalizationSettings {
+  style: PersonalizationStyle;
+  friendliness: PersonalizationLevel;
+  enthusiasm: PersonalizationLevel;
+  emoji: PersonalizationLevel;
+  visualization: PersonalizationLevel;
+  headingsLists: PersonalizationLevel;
+}
+
 // Mirrors protocol.PlanApproveRequest. PlanApproveRequest 是用户点"确认执行"时提交的东西：编辑后的最终清单，加上执行阶段 要切换到的权限模式（沿用原先那张三选一卡片的语义：交互 / 智能）。
 export interface PlanApproveRequest {
   doc: PlanDoc;
@@ -842,6 +886,12 @@ export interface SaveCustomModelRequest {
   clearAPIKey?: boolean;
 }
 
+// Mirrors protocol.SaveMemoryRequest. SaveMemoryRequest replaces one scope's entry list (edit/delete from the memory page).
+export interface SaveMemoryRequest {
+  scope: MemoryScope;
+  entries: string[] | null;
+}
+
 // Mirrors protocol.SaveModelContextSettingsRequest. SaveModelContextSettingsRequest replaces or clears one model preference.
 export interface SaveModelContextSettingsRequest {
   model: ModelReference;
@@ -850,6 +900,7 @@ export interface SaveModelContextSettingsRequest {
 
 // Mirrors protocol.SaveSettingsRequest. SaveSettingsRequest 只包含设置页拥有的字段，连接与租户由专用命令管理。
 export interface SaveSettingsRequest {
+  sessionId?: string;
   permissionMode: string;
   harmJudgeModel: string;
   harmJudgeVotes: number;

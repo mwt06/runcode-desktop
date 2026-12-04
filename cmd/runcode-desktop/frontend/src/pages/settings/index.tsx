@@ -1,12 +1,9 @@
-// 设置页：按小节拆分——账号(通行证)、会话、自定义模型、联网工具代理、上下文长度。
-// 拆分原则——进 saveSettings() 载荷的字段（会话）受控于 SettingsPage 本体；
-// 各自直接落后端的小节（账号/代理/自定义模型草稿）状态内化，只把共享数据（平台
-// 模型、自定义模型列表，二者合成模型候选）回流给父级。
-import { useEffect, useState } from 'react'
-import { BTN, BTN_PRIMARY } from '@/ui/tokens'
+// 设置页：左侧目录 + 右侧单卡。可保存卡自带底部「保存 / 取消」。
+// mail / image-generation 仅保留 section id，本分支不挂正文。
+import { useEffect, useMemo, useState } from 'react'
 import { toModelOptions, type ModelOption } from '@/ui/model-picker'
 import {
-  errText, listCustomModels, saveSettings,
+  contextAuditStatus, errText, listCustomModels, saveSettings,
   type CustomModel, type PassportModel, type SessionInfo, type SettingsView,
 } from '@/core/bridge'
 import { Toggle } from '@/ui/toggle'
@@ -14,6 +11,7 @@ import { BRAND } from '@/core/brand'
 import { Section } from './section'
 import { AccountSection } from './account'
 import { SessionSection } from './session'
+import { PersonalizationSection } from './personalization'
 import { CustomModelsSection } from './custom-models'
 import { VisionSection } from './vision'
 import { ProxySection } from './proxy'
@@ -23,130 +21,242 @@ import { ContextAuditSection } from './context-audit'
 import { RuntimesSection } from './runtimes'
 import { AboutSection } from './about'
 import { InlineError } from '@/ui/feedback'
-import { PageShell } from '@/ui/layout'
 import { type UpdateController } from '@/session/use-update'
 import { useRuntimes } from '@/session/use-runtimes'
+import {
+  buildSettingsNavigation,
+  resolveVisibleSection,
+  visibleSectionIds,
+  type SettingsSectionId,
+} from './navigation-model'
+import { SettingsNavigation } from './navigation'
+import { SettingsFormActions } from './form-actions'
+import './settings.css'
 
-export function SettingsPage({ initial, info, busy, update, onSaved, onSwitchModel }: {
+export function SettingsPage({ initial, info, busy, update, onSaved, onSwitchModel, initialSection }: {
   initial: Partial<SettingsView>
   info: SessionInfo | null
   busy: boolean
-  // update 由 App 持有（侧栏那颗小红点也读它），这里只是把它交给「关于与更新」。
   update: UpdateController
   onSaved: (info: SessionInfo) => void
-  // Switch the live session's model/connection in place (platform ↔ custom), the same
-  // path the composer's in-chat picker uses — no new session, history preserved.
   onSwitchModel: (choice: ModelOption) => void
+  initialSection?: SettingsSectionId
 }) {
-  // The session's model is now switched live (see 模型 field below), so it is read
-  // straight from the running session, not a form field. Permission mode still prefers
-  // the live session. Saving this form never sends connection fields.
   const [harmJudgeModel, setHarmJudgeModel] = useState(initial.harmJudgeModel ?? '')
   const [harmJudgeVotes, setHarmJudgeVotes] = useState(initial.harmJudgeVotes ?? 1)
   const [permissionMode, setPermissionMode] = useState(info?.permissionMode || initial.permissionMode || 'interactive')
-  // 免登录:关闭(默认)时启动强制走登录页;开启后未登录也可直接进表单用本地自定义模型。
   const [skipLogin, setSkipLogin] = useState(initial.skipLogin ?? false)
-  const [saving, setSaving] = useState(false)
+  const [sessionBaseline, setSessionBaseline] = useState(() => ({
+    harmJudgeModel: initial.harmJudgeModel ?? '',
+    harmJudgeVotes: initial.harmJudgeVotes ?? 1,
+    permissionMode: info?.permissionMode || initial.permissionMode || 'interactive',
+  }))
+  const [loginBaseline, setLoginBaseline] = useState(initial.skipLogin ?? false)
+  const [sessionSaving, setSessionSaving] = useState(false)
+  const [loginSaving, setLoginSaving] = useState(false)
   const [accountBusy, setAccountBusy] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
-  // 共享数据：平台模型（账号小节回流）+ 自定义模型列表（自定义模型小节维护），
-  // 合成会话/判定模型选择器共用的候选列表。
+  const [status, setStatus] = useState('')
   const [platformModels, setPlatformModels] = useState<PassportModel[]>([])
   const [activeTenantId, setActiveTenantId] = useState(initial.tenantId ?? '')
-  const [accountReady, setAccountReady] = useState(false)
   const [customModels, setCustomModels] = useState<CustomModel[]>([])
-  // 运行时环境（Python/Node/Git）。状态在 Go 侧，这里只做它的镜子；只有设置页用到，
-  // 所以钩子就挂在这里，不必像 update 那样提到 App（侧栏小红点要读那个）。
+  const [auditSupported, setAuditSupported] = useState(false)
+  const [activeId, setActiveId] = useState<SettingsSectionId>(initialSection ?? 'passport')
   const runtimes = useRuntimes()
+
   useEffect(() => {
     listCustomModels().then((l) => setCustomModels(l ?? [])).catch(() => {})
+    contextAuditStatus().then((s) => setAuditSupported(!!s?.supported)).catch(() => setAuditSupported(false))
   }, [])
-  // switchOpts drives the live 模型 switcher: platform + custom together, since
-  // picking either now switches the connection in place (via SwitchModel). modelOpts
-  // stays platform-only for the harm-judge field, which takes a bare model id the
-  // engine resolves — a custom profile's display name is not such an id.
+
+  useEffect(() => {
+    if (!info?.permissionMode) return
+    setPermissionMode(info.permissionMode)
+    setSessionBaseline((b) => ({ ...b, permissionMode: info.permissionMode }))
+  }, [info?.permissionMode])
+
+  const caps = useMemo(() => ({
+    recorderEnabled: !!BRAND.features.recorder,
+    auditSupported,
+  }), [auditSupported])
+  const categories = useMemo(() => buildSettingsNavigation(caps), [caps])
+  const visible = useMemo(() => visibleSectionIds(categories), [categories])
+  useEffect(() => {
+    const next = resolveVisibleSection(activeId, visible)
+    if (next && next !== activeId) setActiveId(next)
+  }, [activeId, visible])
+
+  function navigateTo(id: SettingsSectionId) {
+    setError('')
+    setStatus('')
+    setActiveId(id)
+  }
+
   const switchOpts = toModelOptions(platformModels, customModels)
   const modelOpts = toModelOptions(platformModels, [])
-  async function save() {
-    setSaving(true)
-    setSaved(false)
+
+  const sessionDirty =
+    permissionMode !== sessionBaseline.permissionMode
+    || harmJudgeModel !== sessionBaseline.harmJudgeModel
+    || harmJudgeVotes !== sessionBaseline.harmJudgeVotes
+  const loginDirty = skipLogin !== loginBaseline
+
+  // 手动保存显式带上当前会话，避免落盘后套到别的焦点会话。
+  const sessionSaveId = info?.sessionId ? { sessionId: info.sessionId } : {}
+
+  async function saveSession() {
+    setSessionSaving(true)
     setError('')
+    setStatus('')
     try {
       const i = await saveSettings({
+        ...sessionSaveId,
         permissionMode,
         harmJudgeModel,
         harmJudgeVotes,
-        skipLogin,
+        skipLogin: loginBaseline,
       })
       if (i && i.model) onSaved(i)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2200)
+      setSessionBaseline({ permissionMode, harmJudgeModel, harmJudgeVotes })
+      setStatus('会话设置已保存')
     } catch (e) {
       setError(errText(e))
     } finally {
-      setSaving(false)
+      setSessionSaving(false)
+    }
+  }
+
+  async function saveLogin() {
+    setLoginSaving(true)
+    setError('')
+    setStatus('')
+    try {
+      const i = await saveSettings({
+        ...sessionSaveId,
+        permissionMode: sessionBaseline.permissionMode,
+        harmJudgeModel: sessionBaseline.harmJudgeModel,
+        harmJudgeVotes: sessionBaseline.harmJudgeVotes,
+        skipLogin,
+      })
+      if (i && i.model) onSaved(i)
+      setLoginBaseline(skipLogin)
+      setStatus('登录设置已保存')
+    } catch (e) {
+      setError(errText(e))
+    } finally {
+      setLoginSaving(false)
+    }
+  }
+
+  function renderActive() {
+    switch (activeId) {
+      case 'passport':
+        return (
+          <AccountSection
+            onAccount={(tenantId, models, _ready) => {
+              setActiveTenantId(tenantId)
+              setPlatformModels(models)
+            }}
+            onBusy={setAccountBusy}
+          />
+        )
+      case 'login':
+        return (
+          <Section
+            title="登录"
+            hint="保存后于下次启动/登出时生效"
+            footer={(
+              <SettingsFormActions
+                dirty={loginDirty}
+                saving={loginSaving}
+                disabled={accountBusy}
+                onCancel={() => setSkipLogin(loginBaseline)}
+                onSave={() => void saveLogin()}
+              />
+            )}
+          >
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <span className="min-w-0">
+                <span className="text-[13px]">免登录</span>
+                <span className="block text-[12px] text-muted mt-0.5">关闭（默认）时启动强制登录通行证；开启后未登录也可直接进入并使用本地自定义模型。</span>
+              </span>
+              <Toggle on={skipLogin} onChange={setSkipLogin} />
+            </label>
+          </Section>
+        )
+      case 'session':
+        return (
+          <SessionSection
+            currentModel={info?.model ?? ''}
+            switchOpts={switchOpts}
+            onSwitchModel={onSwitchModel}
+            busy={busy}
+            permissionMode={permissionMode}
+            onPermissionMode={setPermissionMode}
+            harmJudgeModel={harmJudgeModel}
+            onHarmJudgeModel={setHarmJudgeModel}
+            harmJudgeVotes={harmJudgeVotes}
+            onHarmJudgeVotes={setHarmJudgeVotes}
+            modelOpts={modelOpts}
+            footer={(
+              <SettingsFormActions
+                dirty={sessionDirty}
+                saving={sessionSaving}
+                disabled={accountBusy}
+                onCancel={() => {
+                  setPermissionMode(sessionBaseline.permissionMode)
+                  setHarmJudgeModel(sessionBaseline.harmJudgeModel)
+                  setHarmJudgeVotes(sessionBaseline.harmJudgeVotes)
+                }}
+                onSave={() => void saveSession()}
+              />
+            )}
+          />
+        )
+      case 'personalization':
+        return <PersonalizationSection workspace={info?.cwd ?? ''} />
+      case 'custom-models':
+        return <CustomModelsSection models={customModels} onChanged={setCustomModels} />
+      case 'model-context':
+        return <ContextSection tenantId={activeTenantId} platform={platformModels} custom={customModels} disabled={accountBusy} />
+      case 'vision':
+        return <VisionSection tenantId={activeTenantId} platform={platformModels} custom={customModels} onPlatformChanged={setPlatformModels} />
+      case 'recorder':
+        return BRAND.features.recorder ? <RecorderSection /> : null
+      case 'proxy':
+        return <ProxySection />
+      case 'runtimes':
+        return <RuntimesSection runtimes={runtimes} />
+      case 'context-audit':
+        return <ContextAuditSection />
+      case 'updates':
+        return <AboutSection update={update} />
+      case 'workspace':
+        return (
+          <Section title="工作区">
+            <div className="font-mono text-[13px] text-muted break-all">{info?.cwd || '—'}</div>
+          </Section>
+        )
+      case 'mail':
+      case 'image-generation':
+        return null
+      default:
+        return null
     }
   }
 
   return (
-    <PageShell title="设置" hint="模型与权限模式即时生效；连接设置在下次新建会话时生效。" width={640}>
-
-        <AccountSection
-          onAccount={(tenantId, models, ready) => {
-            setActiveTenantId(tenantId)
-            setPlatformModels(models)
-            setAccountReady(ready)
-          }}
-          onBusy={setAccountBusy}
-        />
-        <Section title="登录" hint="保存后于下次启动/登出时生效">
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <span className="min-w-0">
-              <span className="text-[13px]">免登录</span>
-              <span className="block text-[12px] text-muted mt-0.5">关闭（默认）时启动强制登录通行证；开启后未登录也可直接进入并使用本地自定义模型。</span>
-            </span>
-            <Toggle on={skipLogin} onChange={setSkipLogin} />
-          </label>
-        </Section>
-        <SessionSection
-          currentModel={info?.model ?? ''}
-          switchOpts={switchOpts}
-          onSwitchModel={onSwitchModel}
-          busy={busy}
-          permissionMode={permissionMode}
-          onPermissionMode={setPermissionMode}
-          harmJudgeModel={harmJudgeModel}
-          onHarmJudgeModel={setHarmJudgeModel}
-          harmJudgeVotes={harmJudgeVotes}
-          onHarmJudgeVotes={setHarmJudgeVotes}
-          modelOpts={modelOpts}
-        />
-        <CustomModelsSection models={customModels} onChanged={setCustomModels} />
-        <VisionSection tenantId={activeTenantId} platform={platformModels} custom={customModels} onPlatformChanged={setPlatformModels} />
-        <ProxySection />
-        {/* 录音设置跟着「录音纪要」这个功能走：品牌关掉它时这块也不画，否则设置页
-            里留着一组调不出任何界面的开关。 */}
-        {BRAND.features.recorder && <RecorderSection />}
-        <ContextSection tenantId={activeTenantId} platform={platformModels} custom={customModels} disabled={accountBusy} />
-
-        <ContextAuditSection />
-
-        {/* 运行时环境与「关于与更新」挨着：两者都是"下载 + 安装"，而且用户来设置页
-            找它们的心情是同一种（"这东西是不是缺了点什么"）。 */}
-        <RuntimesSection runtimes={runtimes} />
-
-        <AboutSection update={update} />
-
-        <Section title="工作区">
-          <div className="font-mono text-[13px] text-muted break-all">{info?.cwd || '—'}</div>
-        </Section>
-
-        {error && <InlineError variant="text">{error}</InlineError>}
-        <div className="flex items-center gap-3 pb-2">
-          <button className={`${BTN} ${BTN_PRIMARY} px-7 py-2.5`} disabled={saving || accountBusy || (!!activeTenantId && !accountReady)} onClick={save}>{saving ? '保存中…' : accountBusy ? '正在同步租户…' : '保存设置'}</button>
-          {saved && <span className="text-green text-[13px]">✓ 已保存</span>}
+    <div className="settings-layout">
+      <div className="settings-nav-column">
+        <SettingsNavigation categories={categories} activeId={activeId} onNavigate={navigateTo} />
+      </div>
+      <div className="settings-content-scroll">
+        <div className="settings-content">
+          {error && <InlineError variant="text">{error}</InlineError>}
+          {status && <p role="status" className="text-[12px] text-muted m-0">{status}</p>}
+          {renderActive()}
         </div>
-    </PageShell>
+      </div>
+    </div>
   )
 }

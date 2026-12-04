@@ -2,8 +2,10 @@ package desktop
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	engine "gitlab.ouc-online.com.cn/aibase/agentloop"
 	"gitlab.ouc-online.com.cn/aibase/agentloop/projectctx"
@@ -70,6 +72,68 @@ func (a *App) ReadMemory() (MemoryInfo, error) {
 	// Return non-nil slices so the JSON is [] rather than null — the frontend renders
 	// a list from these directly.
 	return MemoryInfo{User: orEmptySlice(loaded.User), Project: orEmptySlice(loaded.Project)}, nil
+}
+
+// memoryFileHeader 与引擎 memory 包写入格式一致：只有 "- " 行会被加载。
+const memoryFileHeader = "# runcode memory\n\nMaintained by runcode. Each line starting with \"- \" is one remembered fact.\n"
+
+// SaveMemory 整表替换某一作用域的记忆条目（记忆页编辑/删除）。
+func (a *App) SaveMemory(req SaveMemoryRequest) (MemoryInfo, error) {
+	dir, _ := os.UserConfigDir()
+	ws := a.workspaceDir()
+	path, err := memoryScopePath(req.Scope, ws, dir)
+	if err != nil {
+		return MemoryInfo{}, wireError(err)
+	}
+	entries := normalizeMemoryEntries(req.Entries)
+	if err := writeMemoryFile(path, entries); err != nil {
+		return MemoryInfo{}, wireError(err)
+	}
+	return a.ReadMemory()
+}
+
+func memoryScopePath(scope MemoryScope, workspace, userConfigDir string) (string, error) {
+	switch scope {
+	case MemoryScopeUser:
+		if userConfigDir == "" {
+			return "", errors.New("无法定位用户配置目录")
+		}
+		return filepath.Join(userConfigDir, "runcode", engine.MemoryFileName), nil
+	case MemoryScopeProject:
+		if strings.TrimSpace(workspace) == "" {
+			return "", errors.New("没有活动工作区，无法保存当前工作区个性化内容")
+		}
+		return filepath.Join(workspace, ".runcode", engine.MemoryFileName), nil
+	default:
+		return "", fmt.Errorf("个性化内容范围无效：%q", scope)
+	}
+}
+
+func normalizeMemoryEntries(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, raw := range in {
+		e := strings.Join(strings.Fields(strings.TrimSpace(raw)), " ")
+		if e == "" {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
+func writeMemoryFile(path string, entries []string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("创建个性化内容目录失败: %w", err)
+	}
+	var b strings.Builder
+	b.WriteString(memoryFileHeader)
+	b.WriteByte('\n')
+	for _, e := range entries {
+		b.WriteString("- ")
+		b.WriteString(e)
+		b.WriteByte('\n')
+	}
+	return os.WriteFile(path, []byte(b.String()), 0o600)
 }
 
 func orEmptySlice(s []string) []string {

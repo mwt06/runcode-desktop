@@ -3,6 +3,7 @@ import type { DirectoryAccessState } from '@/session/use-directory-access'
 // PermissionsPage: pick a mode (the hero), then scan the operation × mode matrix for
 // exactly what each mode does. Clicking a mode switches the live session to it.
 import { HIDDEN_PERMISSION_MODES, type PermissionMode } from '@/core/permission-modes'
+import { PERSONALIZATION_PERMISSION_ROW } from '@/core/personalization-content'
 
 // PERM_CHIP maps a permission outcome to its label + color. 'auto' is an allow the
 // smart mode grants without asking (workspace mutations); it reads green with an
@@ -51,7 +52,7 @@ const MODE_GRID: Record<number, string> = { 2: 'lg:grid-cols-2', 3: 'lg:grid-col
 // cells are ordered [安全, 交互, 智能, 飞行].
 const PERM_ROWS: { op: string; q: string; cells: string[] }[] = [
   { op: '读取', q: 'Read · Grep · Glob', cells: ['allow', 'allow', 'allow', 'allow'] },
-  { op: '待办 / 记忆', q: 'TodoWrite · Memory', cells: ['allow', 'allow', 'allow', 'allow'] },
+  PERSONALIZATION_PERMISSION_ROW,
   { op: '写 / 改 · 已读文件', q: 'Write · Edit', cells: ['deny', 'ask', 'auto', 'allow'] },
   { op: '写 / 改 · 没读就覆盖', q: '读态拦截 · 可恢复', cells: ['deny', 'deny', 'auto', 'allow'] },
   { op: '删除 · 工作区内', q: 'Delete', cells: ['deny', 'ask', 'auto', 'allow'] },

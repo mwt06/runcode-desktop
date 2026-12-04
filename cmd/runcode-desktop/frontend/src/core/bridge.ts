@@ -43,6 +43,11 @@ export type {
   MCPServerInput,
   McpMarketEntry,
   MemoryInfo,
+  MemoryScope,
+  SaveMemoryRequest,
+  PersonalizationSettings,
+  PersonalizationStyle,
+  PersonalizationLevel,
   OutputLine,
   PassportModel,
   PassportStatus,
@@ -100,9 +105,15 @@ export type {
 // expose it under a collision-free name (the old handwritten bridge exported no
 // error type, so nothing depends on the bare name).
 export type { Error as ProtocolError } from './protocol/types'
-export { Events, ToolEventTypes, Decisions, ErrCodes, PlanStages, PlanStates, SkillInstallStages, UpdateStages, RuntimePackIds, RuntimeStages, ProtocolVersion } from './protocol/types'
+export { Events, ToolEventTypes, Decisions, ErrCodes, PlanStages, PlanStates, SkillInstallStages, UpdateStages, RuntimePackIds, RuntimeStages, MemoryScopes, ProtocolVersion } from './protocol/types'
 
 export type { PassportTenant } from './protocol/types'
+export type { PersonalizationContents } from './personalization-content'
+export {
+  PersonalizationContentScopes,
+  readPersonalizationContents,
+  savePersonalizationContents,
+} from './personalization-content'
 
 // ---- events (generated; unwraps the Envelope exactly like the old helpers) ----
 export { onEvent, onEnvelope } from './protocol/events'
@@ -112,6 +123,7 @@ export type { EventMap } from './protocol/events'
 export {
   getQuestion, forkQuestion, submitQuestion,
   getModelContextSettings, saveModelContextSettings,
+  getPersonalizationSettings, savePersonalizationSettings,
   activeTenant,
   compact,
   contextAuditStatus,
@@ -159,6 +171,7 @@ export {
   passportValidate,
   passportTenants,
   pickImageAttachment,
+  pickFileAttachment,
   pickWorkspaceFolder,
   planApprove,
   planCancel,
@@ -178,6 +191,7 @@ export {
   stopRecording,
   discardRecording,
   readMemory,
+  saveMemory,
   readProjectContext,
   reloadMCPServers,
   renderOfficePDF,

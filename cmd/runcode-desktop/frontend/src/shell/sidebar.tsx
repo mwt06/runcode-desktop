@@ -26,7 +26,7 @@ export interface OpenSessionRow {
 // 与顶部那三个（对话/插件/市场）分开，是因为它们的使用频次差一个数量级——六个入口
 // 并排会让每天要点很多次的那几个和一周点不了一次的挤在一起抢注意力。
 const PROFILE_NAV = [
-  { label: '记忆', name: 'file', view: 'memory' as const },
+  { label: '项目指令', name: 'file', view: 'memory' as const },
   { label: '权限', name: 'shield', view: 'permissions' as const },
   { label: '设置', name: 'settings', view: 'settings' as const },
 ]
@@ -68,7 +68,7 @@ export function Sidebar({
   onNew: () => void
   onResume: (id: string) => void
   // 已登录用户的展示名与头像;未登录为空——此时用户区照样渲染(里面装着设置/权限/
-  // 记忆),只是不显示头像与「退出登录」。
+  // 项目指令),只是不显示头像与「退出登录」。
   userName?: string
   avatar?: string
   // hasUpdate 为真时用户区点一颗小红点。**只点一个点、不弹窗**：更新不紧急，
@@ -79,7 +79,7 @@ export function Sidebar({
   // Workspace switcher popover: search + recent-workspace list + browse.
   const [wsOpen, setWsOpen] = useState(false)
   const [wsQuery, setWsQuery] = useState('')
-  // 用户区菜单(记忆/权限/设置 + 退出登录)的开合。
+  // 用户区菜单(项目指令/权限/设置 + 退出登录)的开合。
   const [profileOpen, setProfileOpen] = useState(false)
   // 待确认删除的会话（打开自定义确认弹窗，替代原生 window.confirm）。
   const [confirmDel, setConfirmDel] = useState<SessionSummary | null>(null)
@@ -94,7 +94,7 @@ export function Sidebar({
   const crossWorkspace = new Set(openSessions.map((s) => s.workspace)).size > 1
   // 顶部导航是「常去的地方」：每天要点很多次的那三个。
   //
-  // 记忆/权限/设置挪到了底部用户区的菜单里（PROFILE_NAV）——它们是配置类的入口，
+  // 项目指令/权限/设置挪到了底部用户区的菜单里（PROFILE_NAV）——它们是配置类的入口，
   // 一次配好之后很少再动，和对话/插件/市场并排等于让六个入口抢同一片注意力，
   // 而其中三个一周也点不了一次。
   const nav = [
@@ -295,8 +295,8 @@ export function Sidebar({
           </div>
         </Popover>
       </div>
-      {/* 用户区:工作区切换器下方——记忆/权限/设置,以及退出登录。
-          **未登录也渲染**:免登录进来的本地会话没有通行证用户,但设置、权限、记忆
+      {/* 用户区:工作区切换器下方——项目指令/权限/设置,以及退出登录。
+          **未登录也渲染**:免登录进来的本地会话没有通行证用户,但设置、权限、项目指令
           照样要够得着。这块曾经整个挂在 userName 上,那时它只装着一个退出登录,
           没有用户自然就没有内容;现在装了三个与登录无关的入口,再挂着就等于免登录
           用户彻底进不去设置页。只有「退出登录」那一条跟着登录态走。 */}

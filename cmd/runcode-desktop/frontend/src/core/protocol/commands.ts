@@ -5,7 +5,7 @@
 // Regenerate with: go run ./tools/protogen
 
 import { Call } from '@wailsio/runtime';
-import type { AgentList, AgentSaveRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CompactResult, ContextAuditInfo, CustomModel, DirectoryAccessRequest, DirectoryAccessView, EditDiff, EditRecord, Info, MCPServerInfo, MCPServerInput, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, ToolInfo, UpdateInfo, VisionSettings } from './types';
+import type { AgentList, AgentSaveRequest, ArtifactReference, CodexDeviceCode, CodexModel, CodexStatus, CompactResult, ContextAuditInfo, CustomModel, DirectoryAccessRequest, DirectoryAccessView, EditDiff, EditRecord, Info, MCPServerInfo, MCPServerInput, McpMarketEntry, MemoryInfo, ModelContextView, ModelReference, OpenSessionInfo, PassportModel, PassportStatus, PassportTenant, PersonalizationSettings, PlanApproveRequest, PlanApproveResult, PlanDoc, PlanRun, ProjectContextInfo, QuestionDraft, QuestionReceipt, QuestionReference, RecorderDeviceList, RecorderSettings, RecordingInfo, ResumedSession, RuntimeInfo, SaveCustomModelRequest, SaveMemoryRequest, SaveModelContextSettingsRequest, SaveSettingsRequest, SaveVisionSettingsRequest, SecretStorage, SessionInfo, SessionSummary, SetPlatformImageCapabilityRequest, SettingsView, SkillList, SkillMarketPage, SkillSaveRequest, StartRecordingRequest, StartSessionRequest, SubmitQuestionRequest, ToolInfo, UpdateInfo, VisionSettings } from './types';
 
 // APP 是 desktop.App 在 Wails v3 绑定表里的全限定名。v3 按
 // "<包路径>.<类型>.<方法>" 定位方法(pkg/application/bindings.go 的 fqn)。
@@ -191,6 +191,12 @@ export function forkQuestion(ref: QuestionReference): Promise<ResumedSession> {
 // kind: query
 export function getModelContextSettings(ref: ModelReference): Promise<ModelContextView> {
   return call<ModelContextView>('GetModelContextSettings', ref);
+}
+
+// GetPersonalizationSettings returns saved reply preferences or defaults.
+// kind: query
+export function getPersonalizationSettings(): Promise<PersonalizationSettings> {
+  return call<PersonalizationSettings>('GetPersonalizationSettings');
 }
 
 // GetProtocolInfo reports the wire-protocol version this host implements, so a frontend built against a different protocol can detect the mismatch instead of failing on a missing field.
@@ -421,6 +427,12 @@ export function pauseRecording(): Promise<void> {
   return call<void>('PauseRecording');
 }
 
+// PickFileAttachment opens a document picker, copies the chosen file into pasted/ (same root as SavePastedFile), and returns the copy's absolute path.
+// kind: trigger
+export function pickFileAttachment(): Promise<string> {
+  return call<string>('PickFileAttachment');
+}
+
 // PickImageAttachment opens a native image picker and returns the chosen path ("" if cancelled).
 // kind: trigger
 export function pickImageAttachment(): Promise<string> {
@@ -613,6 +625,12 @@ export function saveMCPServer(in_: MCPServerInput): Promise<void> {
   return call<void>('SaveMCPServer', in_);
 }
 
+// SaveMemory 整表替换某一作用域的记忆条目（记忆页编辑/删除）。
+// kind: idempotent-set
+export function saveMemory(req: SaveMemoryRequest): Promise<MemoryInfo> {
+  return call<MemoryInfo>('SaveMemory', req);
+}
+
 // SaveModelContextSettings only persists a preference; it never interrupts a turn.
 // kind: idempotent-set
 export function saveModelContextSettings(req: SaveModelContextSettingsRequest): Promise<ModelContextView> {
@@ -623,6 +641,12 @@ export function saveModelContextSettings(req: SaveModelContextSettingsRequest): 
 // kind: trigger
 export function savePastedFile(name: string, dataB64: string): Promise<string> {
   return call<string>('SavePastedFile', name, dataB64);
+}
+
+// SavePersonalizationSettings validates and persists reply preferences.
+// kind: idempotent-set
+export function savePersonalizationSettings(req: PersonalizationSettings): Promise<PersonalizationSettings> {
+  return call<PersonalizationSettings>('SavePersonalizationSettings', req);
 }
 
 // SaveProjectContext writes the project-instructions file, targeting the same file ReadProjectContext surfaced (the existing RUNCODE.md/AGENT.md/CLAUDE.md, or a new AGENT.md in the workspace root).

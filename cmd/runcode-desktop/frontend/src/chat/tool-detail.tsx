@@ -6,7 +6,13 @@ import { networkRouteLabel } from '@/core/network-route'
 import { type ToolEvent } from '@/core/bridge'
 import { useStickToBottom } from '@/hooks/use-stick-to-bottom'
 import { buildFileTree, classifyPreview, fileColor, kindIcon, type FileNode } from '@/preview/classify'
-import { formatInput, lineClass, toolInputObj, parseToolInput } from './tool-text'
+import {
+  formatInput,
+  lineClass,
+  parseToolInput,
+  rememberDisplayText,
+  toolInputObj,
+} from './tool-text'
 
 // kvRows renders a compact key→value table for a tool's structured input.
 function kvRows(rows: ([string, unknown] | false | null | undefined)[]) {
@@ -143,7 +149,11 @@ function MatchedFileTree({ paths }: { paths: string[] }) {
 // (matched files, command/diff output, or a result message).
 export function ToolDetail({ tool }: { tool: ToolEvent }) {
   const matched = (tool.files ?? []).filter((f) => f.kind === 'matched')
-  const out = tool.output ?? []
+  const out = (tool.output ?? []).map((line) => (
+    tool.toolName === 'Remember'
+      ? { ...line, text: rememberDisplayText(line.text) }
+      : line
+  ))
   const outScroll = useStickToBottom<HTMLPreElement>(out.length)
   const img = tool.image
   const imgSrc = img ? (img.url || (img.data ? `data:${img.media_type || 'image/png'};base64,${img.data}` : '')) : ''

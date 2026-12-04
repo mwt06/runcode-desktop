@@ -137,6 +137,13 @@ describe('failText', () => {
     expect(failText(ev({ message: 'boom' }))).toBe('boom')
     expect(failText(ev({}))).toBe('失败')
   })
+  it('translates Remember failures without losing generic failure mappings', () => {
+    expect(failText(ev({
+      toolName: 'Remember',
+      message: 'cannot save to user memory: it is not available in this environment',
+    }))).toBe('全局个性化在此环境中不可用。')
+    expect(failText(ev({ toolName: 'Remember', message: 'cancelled' }))).toBe('已取消')
+  })
 })
 
 describe('lineClass', () => {

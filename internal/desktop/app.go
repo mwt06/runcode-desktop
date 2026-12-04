@@ -50,6 +50,9 @@ type Dialoger interface {
 	// PickImage opens an image-file dialog and returns the chosen path ("" if the
 	// user cancelled).
 	PickImage(title string) (string, error)
+	// PickDocument opens a common-document file dialog and returns the chosen path
+	// ("" if the user cancelled). Used by file attachments; not for Markdown/skill import.
+	PickDocument(title string) (string, error)
 }
 
 // Quitter 退出整个应用。与 Dialoger 同一个模式：退出是 Wails 那一侧的事，而
@@ -700,6 +703,9 @@ const harmAutoAllowLimit = 1000
 func (a *App) configureSession(sctx host.SessionContext, cfg *engine.Config, opts *engine.Options) {
 	// Audit uses the request observer; turn results need no retained snapshots.
 	opts.OmitRequestSnapshots = true
+	// 主会话唯一的个性化内容策略段（何时写、先问再写、全局/当前工作区）。
+	appendMainSystemPrompt(opts, personalizationContentGuidancePrompt)
+	appendMainSystemPrompt(opts, buildPersonalizationPrompt(a.GetPersonalizationSettings()))
 	account := ""
 	if cfg.TokenSource != nil && a.tokens != nil {
 		account = a.tokens.loginEpoch()

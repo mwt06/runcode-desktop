@@ -24,7 +24,7 @@ export const BUILTIN_TOOLS: Record<string, BuiltinTool> = {
   WebSearch: { verb: '联网搜索', label: '联网搜索', desc: '通过搜索引擎联网检索并返回结果(标题、网址、摘要)。' },
   Wait: { verb: '等待', label: '等待', desc: '暂停指定秒数再继续——等待构建、部署或后台命令等外部操作稳定后再检查。' },
   GetCurrentTime: { verb: '获取当前时间', label: '获取当前时间', desc: '返回当前日期与时间(本地与 UTC、所在时区及 RFC3339 时间戳)。' },
-  Remember: { verb: '记录记忆', label: '记录记忆', desc: '把跨会话有用的事实写入持久记忆(用户级或项目级)，下次会话自动带上。' },
+  Remember: { verb: '保存个性化', label: '保存个性化内容', desc: '把跨会话有用的偏好、习惯或工作区约定保存为个性化内容，后续对话自动带上。' },
   Analyze: { verb: '结构化分析', label: '结构化分析', desc: '为当前思考协议记录结构化分析。' },
   // AskUser 有意不给 verb：它的工具行以原名显示（提问本身由 AskCard 呈现）。
   AskUser: { label: '询问用户', desc: '向用户提问并停下等待回复，用于需要用户决策或缺少关键信息时。' },

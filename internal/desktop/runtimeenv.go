@@ -215,7 +215,7 @@ func promptSection(lines []string) string {
 	// 声明优先级：项目记忆会被原样带进每一个新对话，而它可能写于这些功能出现之前（麒麟
 	// 真机上就有一条"需先用户态安装独立 Python（如 uv）"的旧记忆，模型每次都照着它去绕）。
 	b.WriteString("Interpreters and tools available to the Bash tool on this machine. This reflects the machine's current state" +
-		" and supersedes older notes (for example in memory) about missing or unusable interpreters:\n\n")
+		" and supersedes older notes (for example in saved personalization content) about missing or unusable interpreters:\n\n")
 	for _, l := range lines {
 		b.WriteString(l)
 		b.WriteString("\n")

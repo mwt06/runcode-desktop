@@ -48,4 +48,5 @@ it('renders question actions as icons with tooltips and screen-reader labels', (
     const visible = button.replace(/<span class="sr-only">[^<]*<\/span>/g, '').replace(/<[^>]*>/g, '')
     expect(visible).toBe('')
   }
+  expect(html).not.toContain('记为偏好')
 })
